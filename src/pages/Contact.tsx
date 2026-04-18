@@ -1,0 +1,186 @@
+import Header from "@/components/Header";
+import Footer from "@/components/Footer";
+import { useScrollAnimation } from "@/hooks/useScrollAnimation";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { Mail, MapPin, Clock, ArrowRight } from "lucide-react";
+import { useState } from "react";
+import { toast } from "sonner";
+
+const contactInfo = [
+  {
+    icon: Mail,
+    label: "Email",
+    value: "support@cardoxa.com",
+    href: "mailto:support@cardoxa.com",
+  },
+  {
+    icon: MapPin,
+    label: "Location",
+    value: "United States",
+  },
+  {
+    icon: Clock,
+    label: "Response Time",
+    value: "Within 24 hours",
+  },
+];
+
+const Contact = () => {
+  const { ref: heroRef, isVisible: heroVisible } = useScrollAnimation();
+  const { ref: formRef, isVisible: formVisible } = useScrollAnimation();
+  const [loading, setLoading] = useState(false);
+
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setLoading(true);
+    // Simulate submission
+    setTimeout(() => {
+      setLoading(false);
+      toast.success("Message sent! We'll get back to you soon.");
+      (e.target as HTMLFormElement).reset();
+    }, 1000);
+  };
+
+  return (
+    <div className="min-h-screen">
+      <Header />
+      <main>
+        {/* Hero */}
+        <section
+          ref={heroRef}
+          className={`pt-32 pb-16 sm:pt-40 sm:pb-24 px-6 border-b border-border transition-all duration-700 ${
+            heroVisible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-6"
+          }`}
+        >
+          <div className="container max-w-4xl">
+            <p className="text-[10px] font-mono text-muted-foreground tracking-widest uppercase mb-4">
+              Contact Us
+            </p>
+            <h1 className="text-4xl sm:text-5xl md:text-6xl font-black tracking-tighter text-foreground leading-[0.95] mb-6">
+              Get in touch.
+            </h1>
+            <p className="text-base sm:text-lg text-muted-foreground max-w-2xl leading-relaxed">
+              Have a question about our reports, need help with your account, or
+              want to explore partnership opportunities? We'd love to hear from
+              you.
+            </p>
+          </div>
+        </section>
+
+        {/* Content */}
+        <section
+          ref={formRef}
+          className={`py-16 sm:py-24 px-6 transition-all duration-700 ${
+            formVisible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-6"
+          }`}
+        >
+          <div className="container max-w-4xl">
+            <div className="grid md:grid-cols-[1fr,1.5fr] gap-12 md:gap-16">
+              {/* Info */}
+              <div>
+                <p className="text-[10px] font-mono text-muted-foreground tracking-widest uppercase mb-6">
+                  Details
+                </p>
+                <div className="space-y-6">
+                  {contactInfo.map((item) => (
+                    <div key={item.label} className="flex items-start gap-4">
+                      <div className="w-8 h-8 border border-border flex items-center justify-center flex-shrink-0">
+                        <item.icon className="w-3.5 h-3.5 text-muted-foreground" />
+                      </div>
+                      <div>
+                        <p className="text-[10px] font-mono text-muted-foreground tracking-widest uppercase mb-1">
+                          {item.label}
+                        </p>
+                        {item.href ? (
+                          <a
+                            href={item.href}
+                            className="text-sm text-foreground hover:underline"
+                          >
+                            {item.value}
+                          </a>
+                        ) : (
+                          <p className="text-sm text-foreground">{item.value}</p>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Form */}
+              <div className="border border-border p-6 sm:p-8">
+                <p className="text-[10px] font-mono text-muted-foreground tracking-widest uppercase mb-6">
+                  Send a Message
+                </p>
+                <form onSubmit={handleSubmit} className="space-y-5">
+                  <div className="grid sm:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="name" className="text-xs uppercase tracking-wider text-muted-foreground">
+                        Name
+                      </Label>
+                      <Input
+                        id="name"
+                        required
+                        placeholder="Your name"
+                        className="rounded-none border-border bg-background h-11 text-sm"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="email" className="text-xs uppercase tracking-wider text-muted-foreground">
+                        Email
+                      </Label>
+                      <Input
+                        id="email"
+                        type="email"
+                        required
+                        placeholder="you@example.com"
+                        className="rounded-none border-border bg-background h-11 text-sm"
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="subject" className="text-xs uppercase tracking-wider text-muted-foreground">
+                      Subject
+                    </Label>
+                    <Input
+                      id="subject"
+                      required
+                      placeholder="What's this about?"
+                      className="rounded-none border-border bg-background h-11 text-sm"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="message" className="text-xs uppercase tracking-wider text-muted-foreground">
+                      Message
+                    </Label>
+                    <Textarea
+                      id="message"
+                      required
+                      rows={5}
+                      placeholder="Tell us more..."
+                      className="rounded-none border-border bg-background text-sm resize-none"
+                    />
+                  </div>
+                  <Button
+                    type="submit"
+                    disabled={loading}
+                    className="w-full h-12 rounded-none text-xs font-semibold tracking-widest uppercase"
+                  >
+                    {loading ? "Sending..." : "Send Message"}
+                    <ArrowRight className="w-3 h-3 ml-2" />
+                  </Button>
+                </form>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+      <Footer />
+    </div>
+  );
+};
+
+export default Contact;
