@@ -1,0 +1,553 @@
+ 
+ClearVin CA API Documentation 
+Environments 
+Test Environment 
+●​ Uses a test token (valid for 1 month) 
+●​ Works only with the approved test VINs 
+●​ No login required for test token usage 
+Live Environment (Production) 
+●​ Requires authentication via email + password 
+●​ Token expires in 120 minutes and must be refreshed by logging in again 
+Authentication 
+Test Token 
+Use the provided test token in the request header: 
+Header Authorization: Bearer <TEST_TOKEN> 
+Live Login (Production Only) 
+Endpoint 
+POST https://www.clearvin.com/rest/vendor/login 
+ 
+Request Body 
+{  
+    "email": "user@gmail.com", 
+   "password": "XXXXXXX" 
+} 
+ 
+Successful Response (example) 
+{  
+    "status": "ok",  
+    "token": 
+"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJlbnZpcm9ubWVudCI6InByb2QiLCJ1c2VyIjp7ImlkIj
+oyNDA2ODgsImVtYWlsIjoidGhpcWFoam8rMUBnbWFpbC5jb20ifSwidmVuZG9yIjp7ImlkIjozODUsInN0YX
+R1cyI6ImFjdGl2ZSJ9LCJsaW1pdEV4Y2VlZGVkIjpmYWxzZSwiaWF0IjoxNzQzNjA0NTE4LCJleHAiOjE3ND
+M2MTE3MTh9.Ii7OGP_GcHynIXtVuANCcO5VKdYmOtLMKN1zelM5U3M" 
+        "expiresIn": "120m" 
+ 
+
+ 
+Response Fields 
+●​ status — "ok" or "error" 
+●​ message — present if status = "error" 
+●​ token — JWT token (expires in 120 minutes) 
+●​ expiresIn — token lifetime 
+Token refresh 
+●​ Re-authenticate every 120 minutes to obtain a new token. 
+Test VINs 
+●​ 5TDYK3DC8DS290235 
+●​ 2T1LR32E35C508537 
+●​ KNDJD733865514567 
+●​ WAUDG74F25N111998  
+●​ 55SWF4JB3GU099875 
+●​ 2C3CDZBT3FH700097 
+●​ 1GC1KWEY3JF116856 
+●​ 2C4RDGCG7CR359109  
+●​ JTEES41AX82061852  
+●​ 1C4RJEAG0JC168184 
+●​ YV4902DZ5C2251209 
+●​ WDCGG8HB0BF559833 
+●​ WBAFR7C57CC811956 
+●​ 5UXKR0C54F0K64366 
+●​ 2C3CDXBG3JH232310 
+●​ 3C6UR5FJ0JG298185 
+●​ 4T1FZ1FB1LU051174 
+●​ 1N6AD0EV1GN759974 
+ 
+API Endpoints 
+1. Preview API 
+Returns a lightweight vehicle summary including VIN spec, active recalls, a preview image 
+URL, and auction record counts — ideal for quick lookups before pulling a full report. 
+Endpoint 
+GET https://www.clearvin.com/rest/vendor/preview?vin={VIN} 
+ 
+Required Header 
+
+ 
+Authorization: Bearer <TOKEN>​
+ 
+Query Parameters 
+●​ vin (string, required) — 17-character VIN 
+Example Request 
+GET https://www.clearvin.com/rest/vendor/preview?vin=5TDYK3DC8DS290235 
+ 
+ 
+
+ 
+Successful Response (example structure) 
+{  
+    "status": "ok",  
+    "result": {  
+        "previewImageURL": 
+"https://www.clearvin.com/images/auctions/72616e646f6d33326c656e6774687374:85424065
+31503ccede40968816c9aa84e779c62b91367e8514fe8fcee461ad6091e48304ad073c069856a612fcd
+4f8aec1656aea5ce720d8ab4e8bcf41a3a6.jpg",  
+        "imagesAmount": 20,  
+        "recalls": [  
+            {  
+                "Make": "TOYOTA",  
+                "Model": "SIENNA",  
+                "Notes": "Owners may also contact the National Highway Traffic 
+Safety Administration Vehicle Safety Hotline at 1-888-327-4236 (TTY 
+1-800-424-9153), or go to www.safercar.gov.",  
+                "Remedy": "Southeast Toyota will notify owners, and dealers will 
+test the sensitivity of the occupant detection sensors, and recalibrate them as 
+necessary.  The recall began on March 21, 2013.  Owners may contact Southeast 
+Toyota at 1-800-301-6859.",  
+                "Summary": "Southeast Toyota Distributors, LLC (SET) is recalling 
+certain models interspersed through model years 2009 through 2013 as follows: model 
+year 2009-2012 Tacoma, 4Runner, Camry, Camry Hybrid, Prius, and RAV4; model year 
+2009-2010 Avalon, FJ Cruiser, and Highlander Hybrid; model year 2010-2013 model 
+year Corolla, Sienna and Tundra; model year 2009-2013 Highlander and Venza; model 
+year 2012 Prius V; and model year 2010-2012 Sequoia.  During modification by SET to 
+include accessories such as leather seat covers, seat heaters or headrest DVD 
+systems, these vehicles may not have had the passenger seat occupant sensing system 
+calibration tested.  Without passing the calibration test, the occupant sensing 
+system may not operate as designed.",  
+                "Component": "AIR BAGS:FRONTAL:SENSOR/CONTROL MODULE-INACTIVE",  
+                "ModelYear": "2013",  
+                "Consequence": "If the front passenger seat occupant sensing system 
+is out of calibration, the front passenger airbags may not deploy or they may 
+deploy inappropriately for the passenger's size and position.  This could increase 
+the risk of personal injury during the event of a vehicle crash necessitating 
+airbag deployment.",  
+                "Manufacturer": "Toyota Motor Corporation",  
+                "ReportReceivedDate": "Jan 16, 2013",  
+                "NHTSACampaignNumber": "13V014000"  
+            },  
+            {  
+                "Make": "TOYOTA",  
+                "Model": "SIENNA",  
+                "Notes": "Owners may also contact the National Highway Traffic 
+Safety Administration Vehicle Safety Hotline at 1-888-327-4236 (TTY 
+1-800-424-9153), or go to www.safercar.gov.",  
+                "Remedy": "Toyota will notify owners, and dealers will replace the 
+junction block, rear sliding door wire harnesses, and install two sub wire 
+harnesses, free of charge.  The recall began on July 28, 2017.  Owners may contact 
+Toyota customer service at 1-800-331-4331.  Toyota's number for this recall is 
+G04.",  
+                "Summary": "Toyota Motor Engineering & Manufacturing (Toyota) is 
+recalling certain model year 2011-2016 Toyota Sienna minivans manufactured January 
+4, 2010, to August 12, 2016.  If the power sliding door is unable to be opened when 
+commanded, such as if the door is frozen shut, the door may subsequently open 
+unexpectedly, possibly while the vehicle is moving.",  
+                "Component": "STRUCTURE:BODY:DOOR",  
+                "ModelYear": "2013",  
+                "Consequence": "If door opens while the vehicle is moving, there 
+would be an increased risk of injury to the vehicle occupants.",  
+                "Manufacturer": "Toyota Motor Corporation",  
+                "ReportReceivedDate": "Nov 29, 2016",  
+                "NHTSACampaignNumber": "16V858000"  
+            },  
+            {  
+
+ 
+                "Make": "TOYOTA",  
+                "Model": "SIENNA",  
+                "Notes": "Owners may also contact the National Highway Traffic 
+Safety Administration Vehicle Safety Hotline at 1-888-327-4236 (TTY 
+1-800-424-9153), or go to www.safercar.gov.",  
+                "Remedy": "Toyota will notify owners.  Depending on the vehicle 
+model, dealers will replace the front passenger air bag inflator, or replace the 
+air bag assembly.  The recall began February 15, 2019.  Owners may contact Toyota 
+customer service at 1-800-331-4331. Toyota's numbers for this recall are \"Zone A\" 
+Toyota: G0P, Lexus: GLG; \"Zone B\" Toyota: G0R, Lexus GLH; \"Zone C\" Toyota: H0A, 
+and Lexus: HLA.",  
+                "Summary": "Toyota Motor Engineering & Manufacturing (Toyota) is 
+recalling certain 2014-2016 Toyota 4Runner, 2014-2015 Scion xB, Lexus IS350C, 
+IS250C, 2014 Toyota Sienna, Lexus IS-F, and 2014-2017 Lexus GX460 vehicles sold, or 
+ever registered in the states of Alabama, California, Florida, Georgia, Hawaii, 
+Louisiana, Mississippi, South Carolina, Texas, Puerto Rico, American Samoa, Guam, 
+the Northern Mariana Islands (Saipan), and the U.S. Virgin Islands or \"Zone A.\"   
+    Toyota is also recalling certain 2011-2013 Toyota Corolla, Corolla Matrix, 
+Lexus IS250, IS350, 2011-2016 4Runner, 2011-2015 Scion xB, Lexus IS350C, IS250C, 
+2011-2014 Toyota Sienna, Lexus IS-F, 2011-2017 Lexus GX460, and 2011-2012 Lexus 
+ES350 vehicles ever registered in the states of Arizona, Arkansas, Delaware, 
+District of Columbia, Illinois, Indiana, Kansas, Kentucky, Maryland, Missouri, 
+Nebraska, Nevada, New Jersey, New Mexico, North Carolina, Ohio, Oklahoma, 
+Pennsylvania, Tennessee, Virginia, and West Virginia or \"Zone B.\"      Toyota is 
+also recalling certain 2010-2013 Toyota Corolla, Corolla Matrix, Lexus IS350, 
+2010-2016 4Runner, 2010-2013 Lexus IS250, 2010-2015 Scion xB, Lexus IS350C, IS250C, 
+2010-2017 Lexus GX460, 2010-2014 Lexus IS-F, and 2010-2012 Lexus ES350 vehicles 
+ever registered in the states of Alaska, Colorado, Connecticut, Idaho, Iowa, Maine, 
+Massachusetts, Michigan, Minnesota, Montana, New Hampshire, New York, North Dakota, 
+Oregon, Rhode Island, South Dakota, Utah, Vermont, Washington, Wisconsin, and 
+Wyoming or \"Zone C.\"       These vehicles are equipped with air bag inflators 
+assembled as part of the passenger frontal air bag modules, used as original 
+equipment or replacement equipment (such as after a vehicle crash necessitating 
+replacement of the original air bags), that may explode due to propellant 
+degradation occurring after long-term exposure to high absolute humidity, 
+temperature and temperature cycling.",  
+                "Component": "AIR BAGS:FRONTAL:PASSENGER SIDE:INFLATOR MODULE",  
+                "ModelYear": "2013",  
+                "Consequence": "An inflator explosion may result in sharp metal 
+fragments striking the driver or other occupants resulting in serious injury or 
+death.",  
+                "Manufacturer": "Toyota Motor Corporation",  
+                "ReportReceivedDate": "Jan 9, 2019",  
+                "NHTSACampaignNumber": "19V005000"  
+            },  
+            {  
+                "Make": "TOYOTA",  
+                "Model": "SIENNA",  
+                "Notes": "Owners may also contact the National Highway Traffic 
+Safety Administration Vehicle Safety Hotline at 1-888-327-4236 (TTY 
+1-800-424-9153), or go to www.safercar.gov.",  
+                "Remedy": "Toyota will notify the Toyota, Scion and Lexus owners. 
+ General Motors will contact the Pontiac owners.  Depending on the vehicle model, 
+dealers will replace the front passenger air bag inflator, or replace the air bag 
+assembly.  The recall began on January 29, 2018.  Owners may contact Toyota 
+customer service at 1-800-331-4331, or Pontiac customer service at 1-800-762-2737. 
+ Toyota's numbers for this recall are \"Zone A\" Toyota: G0P, Lexus: GLG; \"Zone 
+B\" Toyota: G0R, Lexus GLH; \"Zone C\" Toyota: H0A, and Lexus: HLA.",  
+
+ 
+                "Summary": "Toyota Motor Engineering & Manufacturing (Toyota) is 
+recalling certain 2013 Scion xB, Toyota Corolla, Corolla Matrix, Sienna, 4Runner, 
+Lexus IS250, IS350, IS250C, IS350C, IS-F, and GX460 vehicles sold, ever registered, 
+in the states of AL, CA, FL, GA, HI, LA, MS, SC, TX, PR, AS, GU, the MP (Saipan), 
+and the U.S. VI or \"Zone A.\"    Toyota is also recalling certain 2010 Scion xB, 
+Toyota Corolla, Corolla Matrix, Yaris, 4Runner, Lexus IS250, IS350, IS250C, IS350C, 
+ES350, IS-F, GX460, and Pontiac Vibe vehicles sold, ever registered, in the states 
+of AZ, AR, DE, DC, IL, IN, KS, KY, MD, MO, NE, NV, NJ, NM, NC, OH, OK, PA, TN, VA, 
+and WV or \"Zone B.\"    Toyota is also recalling certain 2009 Scion xB, Toyota 
+Corolla, Corolla Matrix, Yaris, Lexus IS250, IS350, ES350, IS-F, and Pontiac Vibe 
+vehicles ever registered in the states of AK, CO, CT, ID, IA, ME, MA, MI, MN, MT, 
+NH, NY, ND, OR, RI, SD, UT, VT, WA, WI, and WY or \"Zone C.\"    These vehicles are 
+equipped with certain air bag inflators assembled as part of the passenger frontal 
+air bag modules used as original equipment or replacement equipment. In the event 
+of a crash necessitating deployment of the passenger frontal air bag, these 
+inflators may explode due to propellant degradation occurring after long-term 
+exposure to absolute humidity and temperature cycling.",  
+                "Component": "AIR BAGS:FRONTAL:PASSENGER SIDE:INFLATOR MODULE",  
+                "ModelYear": "2013",  
+                "Consequence": "An inflator explosion may result in sharp metal 
+fragments striking the driver or other occupants resulting in serious injury or 
+death.",  
+                "Manufacturer": "Toyota Motor Corporation",  
+                "ReportReceivedDate": "Jan 9, 2018",  
+                "NHTSACampaignNumber": "18V024000"  
+            },  
+            {  
+                "Make": "TOYOTA",  
+                "Model": "SIENNA",  
+                "Notes": "Owners may also contact the National Highway Traffic 
+Safety Administration Vehicle Safety Hotline at 1-888-327-4236 (TTY 
+1-800-424-9153), or go to www.safercar.gov.",  
+                "Remedy": "Toyota will notify owners.  Depending on the vehicle 
+model, dealers will replace the front driver inflator, front passenger airbag 
+inflator, the airbag assembly, or the front passenger airbag sub-assembly and 
+inflator.  The recall began November 20, 2019.  Owners may contact Toyota customer 
+service at 1-888-270-9371 or Lexus customer service at 1-800-255-3987.  Toyota's 
+numbers for this recall are J0A, J0B, and J0C.  Lexus' numbers for this recall are 
+JLI, JLJ, and JLK.",  
+                "Summary": "Toyota Motor Engineering & Manufacturing (Toyota) is 
+recalling certain 2010-2016 4Runner, 2003-2006 Tundra, 2003-2013 Corolla, 2009-2010 
+Corolla Matrix, 2004-2005 RAV4, 2002-2007 Sequoia, 2011-2013 Sienna, 2008-2012 
+Scion xB, 2008-2009 Lexus IS-F, 2007-2012 Yaris and Lexus ES350, 2010-2017 Lexus 
+GX460, 2002-2010 Lexus SC430, 2006-2012 Lexus IS250 and IS350 and 2010-2015 Lexus 
+IS250C and IS350C vehicles.    These vehicles had their driver or passenger frontal 
+air bag inflators previously replaced under a prior recall using inflators of the 
+same design.  The inflators may explode due to propellant degradation occurring 
+after long-term exposure to high absolute humidity, temperature and temperature 
+cycling.",  
+                "Component": "AIR BAGS:FRONTAL:DRIVER SIDE:INFLATOR MODULE",  
+                "ModelYear": "2013",  
+                "Consequence": "An inflator explosion may result in sharp metal 
+fragments striking the driver or other occupants resulting in serious injury or 
+death.",  
+                "Manufacturer": "Toyota Motor Corporation",  
+                "ReportReceivedDate": "Oct 17, 2019",  
+                "NHTSACampaignNumber": "19V741000"  
+            },  
+            {  
+                "Make": "TOYOTA",  
+                "Model": "SIENNA",  
+                "Notes": "Owners may also contact the National Highway Traffic 
+Safety Administration Vehicle Safety Hotline at 1-888-327-4236 (TTY 
+1-800-424-9153), or go to www.safercar.gov.",  
+                "Remedy": "Vantage will notify owners, and dealers will install a 
+set of rear brake hoses that will provide the proper clearance, free of charge. 
+ The recall began December 16, 2019.  Owners may contact Vantage customer service 
+at 1-800-488-9082.",  
+
+ 
+                "Summary": "Vantage Mobility International, LLC (Vantage) is 
+recalling certain 2012-2018 AMS Genesis wheelchair vans, built on a Toyota Sienna 
+vehicles.  The rubber brake hoses that attach to the rear wheel assembly may be too 
+short, causing them to rub against the rear axle trailing arm.",  
+                "Component": "SERVICE BRAKES, HYDRAULIC:FOUNDATION 
+COMPONENTS:HOSES, LINES/PIPING, AND FITTINGS",  
+                "ModelYear": "2013",  
+                "Consequence": "The contact may cause failure of the rear brake 
+hoses, resulting in a loss of vehicle control and reduced braking ability, 
+increasing the risk of a crash.",  
+                "Manufacturer": "Toyota Motor Corporation",  
+                "ReportReceivedDate": "Jul 25, 2019",  
+                "NHTSACampaignNumber": "19V553000"  
+            }  
+        ],  
+        "auctionHistoryRecords": 3,  
+        "vinSpec": {  
+            "vin": "5TDYK3DC8DS290235",  
+            "year": "2013",  
+            "madeIn": "UNITED STATES",  
+            "model": "Sienna",  
+            "trim": "XLE FWD 8-Passenger V6",  
+            "engine": "3.5L V6 EFI DOHC 24V",  
+            "make": "Toyota",  
+            "msrp": "$33,360 USD",  
+            "style": "SPORTS VAN",  
+            "invoice": "$30,691 USD"  
+        }  
+    }  
+}  
+ 
+Disclaimer: Example responses may contain inaccurate or incomplete data depending on 
+source availability. 
+ 
+
+ 
+2. Full Report API — HTML 
+Returns a complete vehicle history report rendered as a plain HTML page. Suitable for 
+embedding in web applications or displaying in a browser/webview. 
+ 
+Endpoint 
+GET https://www.clearvin.com/rest/vendor/report?vin={VIN}&format=html 
+ 
+Required Header Authorization: Bearer <TOKEN> 
+ 
+Example Request 
+GET https://www.clearvin.com/rest/vendor/report?vin=5TDYK3DC8DS290235&format=html 
+ 
+Optional Localized Request 
+GET 
+https://www.clearvin.com/rest/vendor/report?vin=5TDYK3DC8DS290235&format=html&local
+e=es 
+ 
+Response 
+A plain HTML report representation of the full vehicle history. 
+Disclaimer: Example responses may contain inaccurate or incomplete data depending on 
+source availability. 
+
+ 
+3. Full Report API — PDF 
+Returns the same complete vehicle history report as a downloadable PDF file — ideal for 
+archiving, printing, or sharing with customers. 
+ 
+Endpoint 
+GET https://www.clearvin.com/rest/vendor/report?vin={VIN}&format=pdf 
+ 
+Required Header Authorization: Bearer <TOKEN> 
+ 
+Example Request 
+GET https://www.clearvin.com/rest/vendor/report?vin=5TDYK3DC8DS290235&format=pdf 
+ 
+Optional Localized Request 
+GET 
+https://www.clearvin.com/rest/vendor/report?vin=5TDYK3DC8DS290235&format=pdf&locale
+=es 
+ 
+Response 
+A binary PDF file of the full vehicle history report. 
+Disclaimer: Example responses may contain inaccurate or incomplete data depending on 
+source availability. 
+4. Full Report ID API (Free Re-fetch) 
+Retrieves a previously ordered report by its Report ID at no additional charge. Use this 
+endpoint to re-download a report that has already been purchased without consuming a new 
+credit. 
+ 
+Endpoint 
+GET https://www.clearvin.com/rest/vendor/report?reportId={REPORT_ID}&format=pdf 
+ 
+Required Header Authorization: Bearer <TOKEN> 
+ 
+Example Request 
+GET https://www.clearvin.com/rest/vendor/report?reportId=6D9FDCD4&format=pdf 
+ 
+Response 
+PDF or HTML of the previously ordered vehicle history report. No credit is consumed. 
+Disclaimer: Example responses may contain inaccurate or incomplete data depending on 
+source availability. 
+
+ 
+Error Messages 
+Error Code 
+Error Description  
+Error Sample  
+401 
+Wrong email or password 
+{ 
+    "status": "error", 
+    "message": "Wrong username 
+or password" 
+} 
+401 
+Token 
+missing/expired/invalid 
+{ 
+    "status": "error", 
+    "message": "Bad authorization 
+header was sent" 
+} 
+ 
+400 
+Invalid VIN length / format 
+ 
+{ 
+"status": "error", 
+"message": "Vin 
+WDDZF8EB2LA73 is not valid" 
+} 
+404 
+VIN not found 
+{ 
+"status": "error", 
+"message": "Vin not found. Unable 
+to generate report." 
+} 
+403 
+Account limit exceeded. If 
+you need more requests, 
+please contact us to upgrade 
+your plan. 
+{ 
+"status": "error", 
+"message": "Monthly limit 7 
+exceeded" 
+} 
+403 
+RPM exceeded 
+{ 
+"status": "error", 
+"message": "API limit exceeded" 
+} 
+503 
+ 
+ 
+System outages/maintenance  
+{ 
+"status": "error", 
+"message": "Unable to give vendor 
+report. Service Unavailable Due to 
+System Outage." 
+} 
+ 
+Implementation Notes (Best Practices) 
+●​ Always send the token as: Authorization: Bearer <TOKEN> 
+●​ Validate VIN format client-side (17 characters) to reduce failed calls 
+●​ Build automatic token refresh for production (re-login every 120 minutes) 
+●​ Handle status="error" gracefully and surface message to logs 
+●​ Use test token for free test calls  
+ 
+
+ 
+ 
+
+ 
+Total Activity Check 
+Use the following URL and your live token to pull your account activity sorted by 
+day/month/years: 
+ 
+Endpoint 
+GET https://www.clearvin.com/rest/vendor/stats?granularity={granularity} 
+ 
+Granularity=day/month/year 
+ 
+Successful Response (example structure) 
+{  
+    "status": "ok",  
+    "data": [  
+        {  
+            "count": 3,  
+            "date": "2021-10-01"  
+        },  
+        {  
+            "count": 9,  
+            "date": "2021-11-01"  
+        }  
+    ]  
+}  
+ 
+ 
+Activity for certain period   
+Use the following URL and necessary granularity to pull your account activity for a certain 
+period of time:  
+Endpoint 
+GET 
+https://www.clearvin.com/rest/vendor/stats?granularity=day&from=2021-10-01&to=2021-
+10-31 
+ 
+Granularity=day/month/year  
+ 
+from: to put a start date in the following format YYYY-MM-DD ​
+to: to put a date to finish in the following format YYYY-MM-DD  
+ 
+Required Header Authorization: Bearer <TOKEN> 
+  
+Successful Response (example structure) 
+{  
+    "status": "ok",  
+    "data": [  
+        {  
+            "count": 3,  
+            "date": "2021-10-30"  
+        }  
+    ]  
+
+ 
+ 
+Comments & Tips  
+  
+●​ How to pull an activity for a certain month (e.g. July 2021):  
+Endpoint 
+GET 
+https://www.clearvin.com/rest/vendor/stats?granularity=month&from=2021-07-01&to=202
+1-08-01 
+ 
+Required Header Authorization: Bearer <TOKEN> 
+ 
+Successful Response (example structure) 
+{  
+    "status": "ok",  
+    "data": [  
+        {  
+            "count": 40,  
+            "date": "2021-07-01"  
+        }  
+    ]  
+}  
+  
+●​ How to check an activity for one day (e.g. 07.26.21):  
+Endpoint 
+GET 
+https://www.clearvin.com/rest/vendor/stats?granularity=day&from=2021-07-26&to=2021-
+07-27 
+ 
+ 
+Required Header Authorization: Bearer <TOKEN>  
+ 
+Successful Response (example structure) 
+{  
+    "status": "ok",  
+    "data": [  
+        {  
+            "count": 4,  
+            "date": "2021-07-26"  
+        }  
+    ]  
+}  
+●​ If you don’t have any activity for a specified period, the response will be returned as 
+follows:  
+  
+{  
+    "status": "ok",  
+    "data": []  
+}   

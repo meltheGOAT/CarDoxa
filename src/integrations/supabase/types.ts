@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.1"
+    PostgrestVersion: "14.5"
   }
   public: {
     Tables: {
@@ -41,12 +41,124 @@ export type Database = {
         }
         Relationships: []
       }
+      reports: {
+        Row: {
+          created_at: string | null
+          full_data: Json
+          id: string
+          make: string | null
+          model: string | null
+          user_id: string
+          vin: string
+          year: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          full_data: Json
+          id?: string
+          make?: string | null
+          model?: string | null
+          user_id: string
+          vin: string
+          year?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          full_data?: Json
+          id?: string
+          make?: string | null
+          model?: string | null
+          user_id?: string
+          vin?: string
+          year?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reports_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      transactions: {
+        Row: {
+          amount: number
+          created_at: string | null
+          credits_added: number
+          id: string
+          plan_name: string
+          status: string
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string | null
+          credits_added: number
+          id?: string
+          plan_name: string
+          status?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string | null
+          credits_added?: number
+          id?: string
+          plan_name?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "transactions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      contact_messages: {
+        Row: {
+          id: string
+          created_at: string
+          name: string
+          email: string
+          subject: string | null
+          message: string
+        }
+        Insert: {
+          id?: string
+          created_at?: string
+          name: string
+          email: string
+          subject?: string | null
+          message: string
+        }
+        Update: {
+          id?: string
+          created_at?: string
+          name?: string
+          email?: string
+          subject?: string | null
+          message?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      decrement_user_credits: {
+        Args: {
+          p_user_id: string
+          p_amount?: number
+        }
+        Returns: boolean
+      }
     }
     Enums: {
       [_ in never]: never

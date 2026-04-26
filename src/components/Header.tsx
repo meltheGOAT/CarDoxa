@@ -1,6 +1,11 @@
+"use client";
+
 import { Button } from "@/components/ui/button";
-import { Menu, X, ArrowRight } from "lucide-react";
+import { Menu, X, ArrowRight, FileText, Settings } from "lucide-react";
+
 import { useState, useEffect } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import Link from "next/link";
 import cardoxaLogo from "@/assets/cardoxa-logo.png";
 import { useAuth } from "@/hooks/useAuth";
 import AuthModal from "@/components/AuthModal";
@@ -11,6 +16,8 @@ const Header = () => {
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authDefaultTab, setAuthDefaultTab] = useState<"login" | "signup">("login");
   const { user, profile, loading, signOut } = useAuth();
+  const router = useRouter();
+  const pathname = usePathname();
 
   // Prevent body scroll when menu is open
   useEffect(() => {
@@ -28,6 +35,27 @@ const Header = () => {
     setMobileMenuOpen(false);
   };
 
+  // Handle navigation for both hash links and page links
+  const handleNavClick = (href: string) => {
+    setMobileMenuOpen(false);
+
+    if (href.startsWith("#")) {
+      // Hash link — if we're already on the homepage, just scroll
+      if (pathname === "/") {
+        const el = document.querySelector(href);
+        if (el) {
+          el.scrollIntoView({ behavior: "smooth" });
+        }
+      } else {
+        // Navigate to homepage first, then scroll after mount
+        router.push("/" + href);
+      }
+    } else {
+      // Regular page link
+      router.push(href);
+    }
+  };
+
   const navLinks = [
     { label: "About", href: "/about" },
     { label: "How it Works", href: "#how-it-works" },
@@ -40,21 +68,25 @@ const Header = () => {
       <header className="w-full py-2 px-6 bg-background/90 backdrop-blur-xl border-b border-border/50 fixed top-0 z-[60] transition-all duration-300">
         <div className="container flex items-center justify-between">
           <div className="flex items-center">
-            <a href="/">
+            <Link href="/">
               <img
-                src={cardoxaLogo}
+                src={cardoxaLogo.src}
                 alt="CarDoxa"
                 className="h-10 md:h-12 w-auto"
                 loading="eager"
               />
-            </a>
+            </Link>
           </div>
 
           <nav className="hidden lg:flex items-center gap-8">
             {navLinks.map((link) => (
-              <a key={link.href} href={link.href} className="text-xs text-muted-foreground hover:text-foreground transition-colors duration-200 tracking-wide uppercase">
+              <button
+                key={link.href}
+                onClick={() => handleNavClick(link.href)}
+                className="text-xs text-muted-foreground hover:text-foreground transition-colors duration-200 tracking-wide uppercase bg-transparent border-none cursor-pointer"
+              >
                 {link.label}
-              </a>
+              </button>
             ))}
           </nav>
 
@@ -110,11 +142,10 @@ const Header = () => {
           {/* Navigation links */}
           <nav className="flex flex-col">
             {navLinks.map((link, index) => (
-              <a
+              <button
                 key={link.href}
-                href={link.href}
-                onClick={() => setMobileMenuOpen(false)}
-                className={`group flex items-center justify-between py-5 border-b border-border text-foreground transition-all duration-500 ease-out ${
+                onClick={() => handleNavClick(link.href)}
+                className={`group flex items-center justify-between py-5 border-b border-border text-foreground transition-all duration-500 ease-out bg-transparent text-left cursor-pointer ${
                   mobileMenuOpen
                     ? "opacity-100 translate-x-0"
                     : "opacity-0 -translate-x-8"
@@ -130,7 +161,7 @@ const Header = () => {
                   </span>
                 </div>
                 <ArrowRight className="w-4 h-4 text-muted-foreground transition-transform duration-300 group-hover:translate-x-1" />
-              </a>
+              </button>
             ))}
           </nav>
 
@@ -143,26 +174,47 @@ const Header = () => {
           >
             {!loading && (
               user ? (
-                <div className="border border-border p-5 relative">
-                  <div className="absolute top-0 left-0 w-3 h-3 border-t-2 border-l-2 border-foreground" />
-                  <div className="absolute top-0 right-0 w-3 h-3 border-t-2 border-r-2 border-foreground" />
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 flex items-center justify-center bg-foreground text-background font-semibold text-[10px] tracking-wider">
-                        {(profile?.full_name?.[0] || user.email?.[0] || "U").toUpperCase()}
+                  <div className="flex flex-col gap-4">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <div className="w-8 h-8 flex items-center justify-center bg-foreground text-background font-semibold text-[10px] tracking-wider">
+                          {(profile?.full_name?.[0] || user.email?.[0] || "U").toUpperCase()}
+                        </div>
+                        <div>
+                          <p className="text-sm font-medium text-foreground">{profile?.full_name || user.email}</p>
+                          <p className="text-[10px] text-muted-foreground font-mono">
+                            {profile?.remaining_checks ?? 0} checks remaining
+                          </p>
+                        </div>
                       </div>
-                      <div>
-                        <p className="text-sm font-medium text-foreground">{profile?.full_name || user.email}</p>
-                        <p className="text-[10px] text-muted-foreground font-mono">
-                          {profile?.remaining_checks ?? 0} checks remaining
-                        </p>
-                      </div>
+                      <Button variant="ghost" size="sm" onClick={() => { signOut(); setMobileMenuOpen(false); }} className="text-xs uppercase tracking-wider">
+                        Sign Out
+                      </Button>
                     </div>
-                    <Button variant="ghost" size="sm" onClick={() => { signOut(); setMobileMenuOpen(false); }} className="text-xs uppercase tracking-wider">
-                      Sign Out
-                    </Button>
+                    
+                    {/* Dashboard Quick Links for Mobile */}
+                    <div className="grid grid-cols-2 gap-2 mt-4">
+                      <Button 
+                        variant="outline" 
+                        size="sm" 
+                        className="rounded-none text-[9px] uppercase tracking-widest h-10 border-border"
+                        onClick={() => { setMobileMenuOpen(false); router.push("/dashboard/reports"); }}
+                      >
+                        <FileText className="w-3 h-3 mr-2" />
+                        My Reports
+                      </Button>
+                      <Button 
+                        variant="outline" 
+                        size="sm" 
+                        className="rounded-none text-[9px] uppercase tracking-widest h-10 border-border"
+                        onClick={() => { setMobileMenuOpen(false); router.push("/dashboard/settings"); }}
+                      >
+                        <Settings className="w-3 h-3 mr-2" />
+                        Settings
+                      </Button>
+                    </div>
                   </div>
-                </div>
+
               ) : (
                 <div className="flex gap-3">
                   <Button

@@ -1,5 +1,5 @@
-import Header from "@/components/Header";
-import Footer from "@/components/Footer";
+"use client";
+
 import { useScrollAnimation } from "@/hooks/useScrollAnimation";
 import { Shield, Eye, Users, Target } from "lucide-react";
 
@@ -33,8 +33,7 @@ const About = () => {
 
   return (
     <div className="min-h-screen">
-      <Header />
-      <main>
+            <main>
         {/* Hero */}
         <section
           ref={heroRef}
@@ -131,8 +130,7 @@ const About = () => {
           </div>
         </section>
       </main>
-      <Footer />
-    </div>
+          </div>
   );
 };
 

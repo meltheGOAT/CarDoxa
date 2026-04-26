@@ -1,3 +1,5 @@
+"use client";
+
 import { Shield, Clock, DollarSign, FileSearch, AlertTriangle, Car } from "lucide-react";
 import { useScrollAnimation, useStaggerAnimation } from "@/hooks/useScrollAnimation";
 

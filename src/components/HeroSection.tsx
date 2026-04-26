@@ -1,27 +1,14 @@
+"use client";
+
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Search, Loader2, ArrowRight } from "lucide-react";
-import { useVinDecoder } from "@/hooks/useVinDecoder";
-import VinResultModal from "./VinResultModal";
+import VinSearchCard from "./VinSearchCard";
 import { useScrollAnimation } from "@/hooks/useScrollAnimation";
 
 const HeroSection = () => {
-  const {
-    vin,
-    setVin,
-    isDecoding,
-    allResults,
-    recalls,
-    auctionResults,
-    isCheckingAuctions,
-    isModalOpen,
-    setIsModalOpen,
-    error,
-    handleDecode,
-  } = useVinDecoder();
-
   const { ref: leftRef, isVisible: leftVisible } = useScrollAnimation({ threshold: 0.2 });
   const { ref: rightRef, isVisible: rightVisible } = useScrollAnimation({ threshold: 0.2 });
+
 
   return (
     <section className="min-h-screen flex items-center px-4 sm:px-6 bg-background relative overflow-hidden pt-20 md:pt-24 lg:pt-0">
@@ -92,75 +79,13 @@ const HeroSection = () => {
               rightVisible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-8"
             }`}
           >
-            <div className="border border-border bg-card p-6 sm:p-8 md:p-10 relative">
-              {/* Corner accents */}
-              <div className="absolute top-0 left-0 w-4 h-4 border-t-2 border-l-2 border-foreground" />
-              <div className="absolute top-0 right-0 w-4 h-4 border-t-2 border-r-2 border-foreground" />
-              <div className="absolute bottom-0 left-0 w-4 h-4 border-b-2 border-l-2 border-foreground" />
-              <div className="absolute bottom-0 right-0 w-4 h-4 border-b-2 border-r-2 border-foreground" />
-
-              <div className="text-xs font-semibold tracking-widest uppercase text-muted-foreground mb-6">
-                Vehicle Lookup
-              </div>
-
-              <div className="space-y-4">
-                <div>
-                  <label className="text-xs text-muted-foreground mb-2 block font-medium">
-                    VIN Number
-                  </label>
-                  <Input
-                    type="text"
-                    placeholder="Enter 17-character VIN"
-                    value={vin}
-                    onChange={(e) => setVin(e.target.value)}
-                    className="h-12 sm:h-14 font-mono text-base sm:text-lg tracking-[0.2em] sm:tracking-[0.3em] uppercase bg-background border-border text-center"
-                    maxLength={17}
-                  />
-                  <div className="flex justify-between mt-2 text-[10px] text-muted-foreground px-1">
-                    <span>{error && <span className="text-foreground">{error}</span>}</span>
-                    <span className="font-mono">{vin.length}/17</span>
-                  </div>
-                </div>
-
-                <Button
-                  className="w-full h-12 sm:h-14 gap-3 text-xs sm:text-sm font-semibold tracking-wide uppercase"
-                  onClick={handleDecode}
-                  disabled={isDecoding || vin.length !== 17}
-                >
-                  {isDecoding ? (
-                    <>
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      Scanning Databases
-                    </>
-                  ) : (
-                    <>
-                      Run Full Check
-                      <ArrowRight className="w-4 h-4" />
-                    </>
-                  )}
-                </Button>
-              </div>
-
-              <div className="mt-6 sm:mt-8 pt-4 sm:pt-6 border-t border-border">
-                <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">
-                  Sources include NHTSA, NMVTIS, insurance databases, and auction records.
-                  Find your VIN on the dashboard, door jamb, or vehicle documents.
-                </p>
-              </div>
-            </div>
+            <VinSearchCard />
           </div>
         </div>
       </div>
-
-      <VinResultModal
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        vin={vin}
-        results={allResults}
-        recalls={recalls}
-      />
     </section>
   );
 };
 
 export default HeroSection;
+

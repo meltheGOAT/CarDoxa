@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import type { Json } from "@/integrations/supabase/types";
 
 export interface VinResult {
   Variable: string;
@@ -19,6 +20,13 @@ export interface DecodedInfo {
   make: string;
   model: string;
   year: string;
+  trim: string;
+  engine: string;
+  style: string;
+  madeIn: string;
+  msrp: string;
+  invoice: string;
+  // Legacy fields for backward compatibility
   country: string;
   manufacturer: string;
   vehicleType: string;
@@ -34,6 +42,29 @@ export interface RecallRecord {
   Consequence: string;
   Remedy: string;
   ReportReceivedDate: string;
+  Make?: string;
+  Model?: string;
+  ModelYear?: string;
+  Notes?: string;
+}
+
+export interface ClearVinPreview {
+  previewImageURL: string | null;
+  imagesAmount: number;
+  recalls: RecallRecord[];
+  auctionHistoryRecords: number;
+  vinSpec: {
+    vin: string;
+    year: string;
+    madeIn: string;
+    model: string;
+    trim: string;
+    engine: string;
+    make: string;
+    msrp: string;
+    style: string;
+    invoice: string;
+  };
 }
 
 // Derive manufacturing region from first VIN character
@@ -67,6 +98,8 @@ export const useVinDecoder = () => {
   const [isCheckingAuctions, setIsCheckingAuctions] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [error, setError] = useState("");
+  const [clearVinPreview, setClearVinPreview] = useState<ClearVinPreview | null>(null);
+  const [reportHtml, setReportHtml] = useState<string | null>(null);
 
   const checkAuctionListings = async (vinNumber: string): Promise<AuctionResult[]> => {
     try {
@@ -93,25 +126,10 @@ export const useVinDecoder = () => {
     }
   };
 
-  const fetchRecalls = async (make: string, model: string, year: string): Promise<RecallRecord[]> => {
-    try {
-      const response = await fetch(
-        `https://api.nhtsa.gov/recalls/recallsByVehicle?make=${encodeURIComponent(make)}&model=${encodeURIComponent(model)}&modelYear=${year}`
-      );
-      
-      if (!response.ok) {
-        console.error("Failed to fetch recalls");
-        return [];
-      }
-
-      const data = await response.json();
-      return data.results || [];
-    } catch (err) {
-      console.error("Recalls fetch error:", err);
-      return [];
-    }
-  };
-
+  /**
+   * handleDecode — FREE preview for everyone (no login, no credits)
+   * Calls ClearVin Preview API + NHTSA for supplementary specs.
+   */
   const handleDecode = async () => {
     if (vin.length !== 17) {
       setError("VIN must be exactly 17 characters");
@@ -124,56 +142,166 @@ export const useVinDecoder = () => {
     setAllResults([]);
     setRecalls([]);
     setAuctionResults([]);
+    setClearVinPreview(null);
+    setReportHtml(null);
 
     try {
-      const [decodeResponse, auctionData] = await Promise.all([
+      // Fetch ClearVin Preview + NHTSA specs + Auction checks in parallel
+      // No login or credit check needed — preview is free!
+      const [clearVinResponse, decodeResponse, auctionData] = await Promise.all([
+        supabase.functions.invoke("clearvin", {
+          body: { vin, action: "preview" }
+        }),
         fetch(`https://vpic.nhtsa.dot.gov/api/vehicles/decodevin/${vin}?format=json`),
         checkAuctionListings(vin)
       ]);
-      
-      if (!decodeResponse.ok) {
-        throw new Error("Failed to decode VIN");
+
+      // Process NHTSA decode (supplementary specs)
+      let nhtsaResults: VinResult[] = [];
+      if (decodeResponse.ok) {
+        const nhtsaData = await decodeResponse.json();
+        nhtsaResults = nhtsaData.Results || [];
       }
 
-      const data = await decodeResponse.json();
-      const results: VinResult[] = data.Results;
-
-      setAllResults(results);
+      setAllResults(nhtsaResults);
       setAuctionResults(auctionData);
 
-      const getValue = (variableId: number): string => {
-        const item = results.find((r: VinResult) => r.VariableId === variableId);
-        return item?.Value || "N/A";
-      };
+      // Process ClearVin Preview response
+      const cvData = clearVinResponse.data;
+      
+      if (cvData?.status === "ok" && cvData?.result) {
+        // ClearVin returned good data — use as primary source
+        const preview: ClearVinPreview = cvData.result;
+        setClearVinPreview(preview);
 
-      const decodedData: DecodedInfo = {
-        make: getValue(26),
-        model: getValue(28),
-        year: getValue(29),
-        country: getValue(10),
-        manufacturer: getValue(27),
-        vehicleType: getValue(39),
-        engineType: `${getValue(13)} ${getValue(71)}`.trim() || getValue(24),
-        bodyStyle: getValue(5),
-      };
-
-      if (decodedData.make === "N/A" && decodedData.model === "N/A") {
-        setError("Could not decode this VIN. Please check and try again.");
-      } else {
-        setDecodedInfo(decodedData);
-        
-        if (decodedData.make !== "N/A" && decodedData.model !== "N/A" && decodedData.year !== "N/A") {
-          fetchRecalls(decodedData.make, decodedData.model, decodedData.year)
-            .then(recallData => setRecalls(recallData));
+        // Set recalls from ClearVin
+        if (preview.recalls && preview.recalls.length > 0) {
+          setRecalls(preview.recalls);
         }
+
+        // Build DecodedInfo from ClearVin vinSpec
+        const spec = preview.vinSpec;
+        const decodedData: DecodedInfo = {
+          make: spec.make || "N/A",
+          model: spec.model || "N/A",
+          year: spec.year || "N/A",
+          trim: spec.trim || "N/A",
+          engine: spec.engine || "N/A",
+          style: spec.style || "N/A",
+          madeIn: spec.madeIn || "N/A",
+          msrp: spec.msrp || "N/A",
+          invoice: spec.invoice || "N/A",
+          country: spec.madeIn || "N/A",
+          manufacturer: spec.make || "N/A",
+          vehicleType: spec.style || "N/A",
+          engineType: spec.engine || "N/A",
+          bodyStyle: spec.style || "N/A",
+        };
         
+        setDecodedInfo(decodedData);
         setIsModalOpen(true);
+      } else {
+        // ClearVin failed — fall back to NHTSA data
+        console.warn("ClearVin preview failed, falling back to NHTSA:", cvData);
+        
+        const getValue = (variableId: number): string => {
+          const item = nhtsaResults.find((r: VinResult) => r.VariableId === variableId);
+          return item?.Value || "N/A";
+        };
+
+        const decodedData: DecodedInfo = {
+          make: getValue(26),
+          model: getValue(28),
+          year: getValue(29),
+          trim: "N/A",
+          engine: `${getValue(13)} ${getValue(71)}`.trim() || getValue(24),
+          style: getValue(5),
+          madeIn: getValue(10),
+          msrp: "N/A",
+          invoice: "N/A",
+          country: getValue(10),
+          manufacturer: getValue(27),
+          vehicleType: getValue(39),
+          engineType: `${getValue(13)} ${getValue(71)}`.trim() || getValue(24),
+          bodyStyle: getValue(5),
+        };
+
+        if (decodedData.make === "N/A" && decodedData.model === "N/A") {
+          setError("Could not decode this VIN. Please check and try again.");
+        } else {
+          setDecodedInfo(decodedData);
+          setIsModalOpen(true);
+        }
       }
     } catch (err) {
       console.error("VIN decode error:", err);
       setError("Failed to decode VIN. Please try again.");
     } finally {
       setIsDecoding(false);
+    }
+  };
+
+  /**
+   * fetchFullReport — PAID, requires login + credits
+   * Deducts 1 credit, fetches full HTML report from ClearVin, saves to DB.
+   */
+  const fetchFullReport = async (vinNumber: string): Promise<{ html: string | null; error: string | null }> => {
+    // 1. Check if user is logged in
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) {
+      return { html: null, error: "login_required" };
+    }
+
+    // 2. Check and deduct credits atomically
+    const { data: hasCredits, error: rpcError } = await supabase.rpc("decrement_user_credits", {
+      p_user_id: user.id,
+      p_amount: 1
+    });
+
+    if (rpcError || !hasCredits) {
+      return { html: null, error: "no_credits" };
+    }
+
+    // 3. Fetch the full HTML report from ClearVin
+    try {
+      const { data, error: fnError } = await supabase.functions.invoke("clearvin", {
+        body: { vin: vinNumber, action: "report_html" }
+      });
+
+      if (fnError || data?.status !== "ok") {
+        console.error("Full report fetch failed:", fnError || data);
+        return { html: null, error: "api_error" };
+      }
+
+      const html = data.html;
+      setReportHtml(html);
+
+      // 4. Save the report to their account
+      try {
+        await supabase.from("reports").insert({
+          user_id: user.id,
+          vin: vinNumber,
+          make: decodedInfo?.make || "N/A",
+          model: decodedInfo?.model || "N/A",
+          year: decodedInfo?.year || "N/A",
+          full_data: {
+            specs: decodedInfo,
+            recalls: recalls,
+            auctions: auctionResults,
+            clearvin_preview: clearVinPreview,
+            previewImageURL: clearVinPreview?.previewImageURL,
+            auctionHistoryRecords: clearVinPreview?.auctionHistoryRecords,
+            hasFullReport: true,
+          } as unknown as Json
+        });
+      } catch (saveError) {
+        console.error("Failed to save report to DB:", saveError);
+      }
+
+      return { html, error: null };
+    } catch (err) {
+      console.error("Full report error:", err);
+      return { html: null, error: "api_error" };
     }
   };
 
@@ -198,5 +326,8 @@ export const useVinDecoder = () => {
     error,
     handleDecode,
     manufacturingRegion,
+    clearVinPreview,
+    reportHtml,
+    fetchFullReport,
   };
 };

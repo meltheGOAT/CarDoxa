@@ -1,10 +1,23 @@
+"use client";
+
 import { useState, useEffect, useCallback } from "react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
-import { lovable } from "@/integrations/lovable/index";
 import { toast } from "sonner";
-import { ArrowRight, ArrowLeft, X, Loader2 } from "lucide-react";
-import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
+import {
+  ArrowRight,
+  ArrowLeft,
+  X,
+  Loader2,
+  Car,
+  CheckCircle2,
+} from "lucide-react";
+import {
+  InputOTP,
+  InputOTPGroup,
+  InputOTPSlot,
+} from "@/components/ui/input-otp";
 
 interface AuthModalProps {
   open: boolean;
@@ -16,8 +29,19 @@ type ModalView = "login" | "signup" | "forgot" | "verification" | "reset-sent";
 
 const RESEND_COOLDOWN = 60;
 
-const AuthModal = ({ open, onOpenChange, defaultTab = "login" }: AuthModalProps) => {
+const AuthModal = ({
+  open,
+  onOpenChange,
+  defaultTab = "login",
+}: AuthModalProps) => {
   const [view, setView] = useState<ModalView>(defaultTab);
+
+  useEffect(() => {
+    if (open) {
+      setView(defaultTab);
+    }
+  }, [open, defaultTab]);
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
@@ -46,14 +70,17 @@ const AuthModal = ({ open, onOpenChange, defaultTab = "login" }: AuthModalProps)
   // Cooldown timer
   useEffect(() => {
     if (resendCooldown <= 0) return;
-    const timer = setInterval(() => setResendCooldown((c) => c - 1), 1000);
+    const timer = setInterval(() => setResendCooldown(c => c - 1), 1000);
     return () => clearInterval(timer);
   }, [resendCooldown]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    const { error } = await supabase.auth.signInWithPassword({
+      email,
+      password,
+    });
     setLoading(false);
     if (error) {
       toast.error(error.message);
@@ -83,25 +110,30 @@ const AuthModal = ({ open, onOpenChange, defaultTab = "login" }: AuthModalProps)
     }
   };
 
-  const handleVerifyOtp = useCallback(async (code: string) => {
-    if (code.length !== 6) return;
-    setOtpLoading(true);
-    const { error } = await supabase.auth.verifyOtp({
-      email,
-      token: code,
-      type: "signup",
-    });
-    setOtpLoading(false);
-    if (error) {
-      toast.error(error.message === "Token has expired or is invalid"
-        ? "Invalid or expired code. Please try again."
-        : error.message);
-      setOtpCode("");
-    } else {
-      toast.success("Account verified! You're now signed in.");
-      close();
-    }
-  }, [email]);
+  const handleVerifyOtp = useCallback(
+    async (code: string) => {
+      if (code.length !== 8) return;
+      setOtpLoading(true);
+      const { error } = await supabase.auth.verifyOtp({
+        email,
+        token: code,
+        type: "signup",
+      });
+      setOtpLoading(false);
+      if (error) {
+        toast.error(
+          error.message === "Token has expired or is invalid"
+            ? "Invalid or expired code. Please try again."
+            : error.message,
+        );
+        setOtpCode("");
+      } else {
+        toast.success("Account verified! You're now signed in.");
+        close();
+      }
+    },
+    [email],
+  );
 
   const handleResendCode = async () => {
     if (resendCooldown > 0) return;
@@ -133,108 +165,142 @@ const AuthModal = ({ open, onOpenChange, defaultTab = "login" }: AuthModalProps)
 
   const handleOAuthSignIn = async (provider: "google" | "apple") => {
     setOauthLoading(provider);
-    const { error } = await lovable.auth.signInWithOAuth(provider, {
-      redirect_uri: window.location.origin,
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: provider,
+      options: {
+        redirectTo: window.location.origin,
+      },
     });
     setOauthLoading(null);
     if (error) {
-      toast.error(error instanceof Error ? error.message : "OAuth sign-in failed");
+      toast.error(
+        error instanceof Error ? error.message : "OAuth sign-in failed",
+      );
     }
   };
 
-  // Auto-verify when 6 digits entered
+  // Auto-verify when 8 digits entered
   useEffect(() => {
-    if (otpCode.length === 6 && view === "verification") {
+    if (otpCode.length === 8 && view === "verification") {
       handleVerifyOtp(otpCode);
     }
   }, [otpCode, view, handleVerifyOtp]);
 
   const inputClass =
-    "w-full bg-transparent border-0 border-b border-background/15 pb-2 text-sm text-background placeholder:text-background/20 focus:outline-none focus:border-background/50 transition-colors";
-  const labelClass =
-    "block text-[10px] font-mono tracking-[0.2em] uppercase text-background/40 mb-1";
+    "w-full bg-muted/30 border border-border rounded-xl px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all";
+  const labelClass = "block text-xs font-semibold text-foreground mb-1.5";
   const oauthBtnClass =
-    "group flex items-center justify-center gap-2.5 w-full h-10 border border-background/15 text-[11px] font-mono tracking-[0.15em] uppercase text-background/70 hover:text-background hover:border-background/40 transition-all disabled:opacity-40";
-
+    "flex items-center justify-center gap-3 w-full h-11 border border-border rounded-xl text-sm font-medium text-foreground hover:bg-muted/50 transition-colors disabled:opacity-50";
   // ── Verification view ──
   if (view === "verification") {
     return (
-      <Dialog open={open} onOpenChange={(v) => { if (!v) close(); else onOpenChange(v); }}>
-        <DialogContent className="max-w-[calc(100vw-2rem)] sm:max-w-md p-0 overflow-hidden border-0 bg-transparent shadow-none [&>button]:hidden max-h-[90dvh] sm:max-h-[85dvh] overflow-y-auto top-[50%] sm:top-[55%]">
-          <div className="relative bg-foreground text-background p-5 sm:p-8">
-            <button onClick={close} className="absolute top-4 right-4 sm:top-5 sm:right-5 text-background/40 hover:text-background transition-colors">
-              <X className="w-5 h-5" />
-            </button>
-
-            <div className="space-y-5">
+      <Dialog
+        open={open}
+        onOpenChange={v => {
+          if (!v) close();
+          else onOpenChange(v);
+        }}
+      >
+        <DialogContent className="max-w-[calc(100vw-2rem)] sm:max-w-md p-0 overflow-hidden border-0 bg-background shadow-2xl rounded-2xl max-h-[90dvh] sm:max-h-[85dvh] overflow-y-auto top-[55%] sm:top-[56%] translate-y-[-50%]">
+          <div className="relative p-6 sm:p-8">
+            <div className="space-y-6">
               {/* Icon */}
-              <div className="w-10 h-10 border border-background/20 flex items-center justify-center">
-                <span className="text-lg">✉</span>
+              <div className="w-12 h-12 bg-primary/10 text-primary rounded-full flex items-center justify-center">
+                <span className="text-xl">✉</span>
               </div>
 
               {/* Header */}
               <div>
-                <p className="text-[10px] font-mono tracking-[0.3em] uppercase text-background/40 mb-3">
+                <p className="text-xs font-semibold text-primary uppercase tracking-wider mb-2">
                   Verify Your Email
                 </p>
-                <h2 className="text-lg sm:text-xl font-bold tracking-tight leading-tight">
+                <h2 className="text-2xl font-bold tracking-tight text-foreground leading-tight">
                   Enter verification code
                 </h2>
               </div>
 
-              <p className="text-sm text-background/60 leading-relaxed max-w-sm">
-                We sent a 6-digit code to{" "}
-                <span className="text-background font-medium">{email}</span>.
+              <p className="text-sm text-muted-foreground leading-relaxed max-w-sm">
+                We sent an 8-digit code to{" "}
+                <span className="text-foreground font-medium">{email}</span>.
                 Enter it below to verify your account.
               </p>
 
               {/* OTP Input */}
               <div className="flex justify-center py-2">
                 <InputOTP
-                  maxLength={6}
+                  maxLength={8}
                   value={otpCode}
                   onChange={setOtpCode}
                   disabled={otpLoading}
                 >
                   <InputOTPGroup>
-                    <InputOTPSlot index={0} className="w-10 h-12 sm:w-12 sm:h-13 text-lg bg-transparent border-background/20 text-background" />
-                    <InputOTPSlot index={1} className="w-10 h-12 sm:w-12 sm:h-13 text-lg bg-transparent border-background/20 text-background" />
-                    <InputOTPSlot index={2} className="w-10 h-12 sm:w-12 sm:h-13 text-lg bg-transparent border-background/20 text-background" />
+                    <InputOTPSlot
+                      index={0}
+                      className="w-9 h-12 sm:w-11 sm:h-14 text-lg bg-muted/30 border-border rounded-l-md"
+                    />
+                    <InputOTPSlot
+                      index={1}
+                      className="w-9 h-12 sm:w-11 sm:h-14 text-lg bg-muted/30 border-border"
+                    />
+                    <InputOTPSlot
+                      index={2}
+                      className="w-9 h-12 sm:w-11 sm:h-14 text-lg bg-muted/30 border-border"
+                    />
+                    <InputOTPSlot
+                      index={3}
+                      className="w-9 h-12 sm:w-11 sm:h-14 text-lg bg-muted/30 border-border rounded-r-md"
+                    />
                   </InputOTPGroup>
-                  <div className="w-2" />
+                  <div className="w-2 sm:w-3" />
                   <InputOTPGroup>
-                    <InputOTPSlot index={3} className="w-10 h-12 sm:w-12 sm:h-13 text-lg bg-transparent border-background/20 text-background" />
-                    <InputOTPSlot index={4} className="w-10 h-12 sm:w-12 sm:h-13 text-lg bg-transparent border-background/20 text-background" />
-                    <InputOTPSlot index={5} className="w-10 h-12 sm:w-12 sm:h-13 text-lg bg-transparent border-background/20 text-background" />
+                    <InputOTPSlot
+                      index={4}
+                      className="w-9 h-12 sm:w-11 sm:h-14 text-lg bg-muted/30 border-border rounded-l-md"
+                    />
+                    <InputOTPSlot
+                      index={5}
+                      className="w-9 h-12 sm:w-11 sm:h-14 text-lg bg-muted/30 border-border"
+                    />
+                    <InputOTPSlot
+                      index={6}
+                      className="w-9 h-12 sm:w-11 sm:h-14 text-lg bg-muted/30 border-border"
+                    />
+                    <InputOTPSlot
+                      index={7}
+                      className="w-9 h-12 sm:w-11 sm:h-14 text-lg bg-muted/30 border-border rounded-r-md"
+                    />
                   </InputOTPGroup>
                 </InputOTP>
               </div>
 
               {/* Verify button */}
-              <button
+              <Button
                 onClick={() => handleVerifyOtp(otpCode)}
-                disabled={otpLoading || otpCode.length !== 6}
-                className="group w-full flex items-center justify-between bg-background text-foreground h-11 sm:h-12 px-5 sm:px-6 text-[11px] font-mono tracking-[0.2em] uppercase hover:opacity-90 transition-opacity disabled:opacity-50"
+                disabled={otpLoading || otpCode.length !== 8}
+                className="w-full h-11 sm:h-12 rounded-xl text-sm font-semibold gap-2 border border-primary bg-primary text-primary-foreground hover:bg-primary/90"
               >
                 <span>{otpLoading ? "Verifying..." : "Verify Account"}</span>
                 {otpLoading ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
                 ) : (
-                  <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                  <ArrowRight className="w-4 h-4" />
                 )}
-              </button>
+              </Button>
 
               {/* Resend */}
-              <div className="text-center">
+              <div className="text-center mt-2">
                 {resendCooldown > 0 ? (
-                  <p className="text-[11px] font-mono tracking-[0.15em] text-background/30">
-                    Resend code in {resendCooldown}s
+                  <p className="text-sm text-muted-foreground">
+                    Resend code in{" "}
+                    <span className="font-medium text-foreground">
+                      {resendCooldown}s
+                    </span>
                   </p>
                 ) : (
                   <button
                     onClick={handleResendCode}
                     disabled={otpLoading}
-                    className="text-[11px] font-mono tracking-[0.2em] uppercase text-background/40 hover:text-background transition-colors underline underline-offset-4"
+                    className="text-sm font-medium text-primary hover:text-primary/80 transition-colors"
                   >
                     Resend Code
                   </button>
@@ -250,36 +316,35 @@ const AuthModal = ({ open, onOpenChange, defaultTab = "login" }: AuthModalProps)
   // ── Reset sent view ──
   if (view === "reset-sent") {
     return (
-      <Dialog open={open} onOpenChange={(v) => { if (!v) close(); else onOpenChange(v); }}>
-        <DialogContent className="max-w-[calc(100vw-2rem)] sm:max-w-md p-0 overflow-hidden border-0 bg-transparent shadow-none [&>button]:hidden max-h-[90dvh] sm:max-h-[85dvh] overflow-y-auto top-[50%] sm:top-[55%]">
-          <div className="relative bg-foreground text-background p-5 sm:p-8">
-            <button onClick={close} className="absolute top-4 right-4 sm:top-5 sm:right-5 text-background/40 hover:text-background transition-colors">
-              <X className="w-5 h-5" />
-            </button>
-            <div className="space-y-4">
-              <div className="w-10 h-10 border border-background/20 flex items-center justify-center">
-                <span className="text-lg">✓</span>
-              </div>
-              <div>
-                <p className="text-[10px] font-mono tracking-[0.3em] uppercase text-background/40 mb-3">
-                  Reset Link Sent
-                </p>
-                <h2 className="text-lg sm:text-xl font-bold tracking-tight leading-tight">
-                  Check your inbox
-                </h2>
-              </div>
-              <p className="text-sm text-background/60 leading-relaxed max-w-sm">
-                We sent a password reset link to{" "}
-                <span className="text-background font-medium">{email}</span>.
-                Click the link to set a new password.
-              </p>
-              <button
-                onClick={close}
-                className="text-[11px] font-mono tracking-[0.2em] uppercase text-background/40 hover:text-background transition-colors underline underline-offset-4"
-              >
-                Close
-              </button>
+      <Dialog
+        open={open}
+        onOpenChange={v => {
+          if (!v) close();
+          else onOpenChange(v);
+        }}
+      >
+        <DialogContent className="max-w-[calc(100vw-2rem)] sm:max-w-md p-0 overflow-hidden border-0 bg-background shadow-2xl rounded-2xl max-h-[90dvh] sm:max-h-[85dvh] overflow-y-auto top-[55%] sm:top-[56%] translate-y-[-50%]">
+          <div className="relative p-6 sm:p-8 text-center flex flex-col items-center">
+            <div className="w-16 h-16 bg-green-100/50 text-green-600 rounded-full flex items-center justify-center mb-6">
+              <CheckCircle2 className="w-8 h-8" />
             </div>
+            <p className="text-xs font-semibold text-green-600 uppercase tracking-wider mb-2">
+              Reset Link Sent
+            </p>
+            <h2 className="text-2xl font-bold tracking-tight text-foreground leading-tight mb-3">
+              Check your inbox
+            </h2>
+            <p className="text-sm text-muted-foreground leading-relaxed max-w-sm mb-6">
+              We sent a password reset link to{" "}
+              <span className="text-foreground font-medium">{email}</span>.
+              Click the link to set a new password.
+            </p>
+            <Button
+              onClick={close}
+              className="w-full sm:w-auto px-8 h-11 rounded-full font-semibold"
+            >
+              Close
+            </Button>
           </div>
         </DialogContent>
       </Dialog>
@@ -288,7 +353,7 @@ const AuthModal = ({ open, onOpenChange, defaultTab = "login" }: AuthModalProps)
 
   // ── OAuth buttons ──
   const OAuthButtons = () => (
-    <div className="space-y-2">
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
       <button
         type="button"
         onClick={() => handleOAuthSignIn("google")}
@@ -318,57 +383,71 @@ const AuthModal = ({ open, onOpenChange, defaultTab = "login" }: AuthModalProps)
   );
 
   const Divider = () => (
-    <div className="flex items-center gap-3 my-2">
-      <div className="flex-1 h-px bg-background/10" />
-      <span className="text-[10px] font-mono tracking-[0.2em] uppercase text-background/25">or</span>
-      <div className="flex-1 h-px bg-background/10" />
+    <div className="flex items-center gap-3 my-4">
+      <div className="flex-1 h-px bg-border/80" />
+      <span className="text-xs text-muted-foreground uppercase tracking-wide">
+        or
+      </span>
+      <div className="flex-1 h-px bg-border/80" />
     </div>
   );
 
   // ── Main login/signup/forgot view ──
   return (
-    <Dialog open={open} onOpenChange={(v) => { if (!v) close(); else onOpenChange(v); }}>
-      <DialogContent className="max-w-[calc(100vw-2rem)] sm:max-w-md p-0 overflow-hidden border-0 bg-transparent shadow-none [&>button]:hidden max-h-[90dvh] sm:max-h-[85dvh] overflow-y-auto top-[50%] sm:top-[55%]">
-        <div className="relative bg-foreground text-background">
-          <button onClick={close} className="absolute top-4 right-4 sm:top-5 sm:right-5 z-10 text-background/40 hover:text-background transition-colors">
-            <X className="w-5 h-5" />
-          </button>
-
+    <Dialog
+      open={open}
+      onOpenChange={v => {
+        if (!v) close();
+        else onOpenChange(v);
+      }}
+    >
+      <DialogContent className="max-w-[calc(100vw-2rem)] sm:max-w-md p-0 overflow-hidden border-0 bg-background shadow-2xl rounded-2xl max-h-[90dvh] sm:max-h-[85dvh] overflow-y-auto top-[55%] sm:top-[56%] translate-y-[-50%]">
+        <div className="relative">
           {/* Header */}
-          <div className="p-5 sm:p-5 pb-0 sm:pb-0">
+          <div className="bg-muted/10 p-5 sm:p-6 pb-0 sm:pb-0">
             {view === "forgot" ? (
-              <>
+              <div className="space-y-3 pb-4">
                 <button
                   type="button"
                   onClick={() => setView("login")}
-                  className="flex items-center gap-1.5 text-[11px] font-mono tracking-[0.2em] uppercase text-background/40 hover:text-background transition-colors mb-4"
+                  className="flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors mb-2"
                 >
-                  <ArrowLeft className="w-3.5 h-3.5" />
-                  Back
+                  <ArrowLeft className="w-4 h-4" />
+                  Back to login
                 </button>
-                <h2 className="text-lg sm:text-xl font-bold tracking-tight leading-tight mb-2">
-                  Reset your password
+                <h2 className="text-2xl font-bold tracking-tight text-foreground leading-tight">
+                  Reset password
                 </h2>
-                <p className="text-xs text-background/40 mb-5">
+                <p className="text-sm text-muted-foreground">
                   Enter your email and we'll send a reset link.
                 </p>
-              </>
+              </div>
             ) : (
-              <>
-                <p className="text-[10px] font-mono tracking-[0.3em] uppercase text-background/40 mb-1">
-                  {view === "login" ? "Welcome back" : "Join CarDoxa"}
+              <div className="space-y-2">
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 border border-border bg-card shadow-sm rounded-xl flex items-center justify-center flex-shrink-0">
+                    <Car className="w-4 h-4 text-foreground" />
+                  </div>
+                  <h2 className="text-xl font-bold tracking-tight text-foreground leading-tight">
+                    {view === "login"
+                      ? "Sign in to CarDoxa"
+                      : "Create an account"}
+                  </h2>
+                </div>
+                <p className="text-sm text-muted-foreground pl-1">
+                  {view === "login"
+                    ? "Welcome back! Please enter your details."
+                    : "Join us carefully to unlock full vehicle reports."}
                 </p>
-                <h2 className="text-base sm:text-lg font-bold tracking-tight leading-tight mb-3">
-                  {view === "login" ? "Sign in to your account" : "Create your account"}
-                </h2>
-                <div className="flex gap-6 border-b border-background/10 mb-0">
+
+                <div className="flex gap-6 border-b border-border pt-3">
                   <button
                     type="button"
                     onClick={() => setView("login")}
-                    className={`pb-2 text-[11px] font-mono tracking-[0.2em] uppercase transition-all border-b-2 -mb-[1px] ${
+                    className={`pb-3 text-sm font-semibold transition-all border-b-2 -mb-[1px] ${
                       view === "login"
-                        ? "border-background text-background"
-                        : "border-transparent text-background/30 hover:text-background/60"
+                        ? "border-primary text-foreground"
+                        : "border-transparent text-muted-foreground hover:text-foreground"
                     }`}
                   >
                     Sign In
@@ -376,21 +455,21 @@ const AuthModal = ({ open, onOpenChange, defaultTab = "login" }: AuthModalProps)
                   <button
                     type="button"
                     onClick={() => setView("signup")}
-                    className={`pb-2 text-[11px] font-mono tracking-[0.2em] uppercase transition-all border-b-2 -mb-[1px] ${
+                    className={`pb-3 text-sm font-semibold transition-all border-b-2 -mb-[1px] ${
                       view === "signup"
-                        ? "border-background text-background"
-                        : "border-transparent text-background/30 hover:text-background/60"
+                        ? "border-primary text-foreground"
+                        : "border-transparent text-muted-foreground hover:text-foreground"
                     }`}
                   >
                     Sign Up
                   </button>
                 </div>
-              </>
+              </div>
             )}
           </div>
 
           {/* Form */}
-          <div className="p-5 sm:p-5 pt-4">
+          <div className="p-5 sm:p-6 pt-4">
             {view === "forgot" ? (
               <form onSubmit={handleForgotPassword} className="space-y-5">
                 <div>
@@ -398,34 +477,43 @@ const AuthModal = ({ open, onOpenChange, defaultTab = "login" }: AuthModalProps)
                   <input
                     type="email"
                     value={email}
-                    onChange={(e) => setEmail(e.target.value)}
+                    onChange={e => setEmail(e.target.value)}
                     placeholder="you@example.com"
                     required
                     className={inputClass}
                   />
                 </div>
-                <div className="pt-4">
-                  <button
+                <div className="pt-2">
+                  <Button
                     type="submit"
                     disabled={loading}
-                    className="group w-full flex items-center justify-between bg-background text-foreground h-11 sm:h-12 px-5 sm:px-6 text-[11px] font-mono tracking-[0.2em] uppercase hover:opacity-90 transition-opacity disabled:opacity-50"
+                    className="w-full h-11 rounded-xl text-sm font-semibold gap-2 border border-primary bg-primary text-primary-foreground hover:bg-primary/90"
                   >
-                    <span>{loading ? "Please wait..." : "Send Reset Link"}</span>
-                    <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-                  </button>
+                    <span>
+                      {loading ? "Please wait..." : "Send Reset Link"}
+                    </span>
+                    {loading ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <ArrowRight className="w-4 h-4" />
+                    )}
+                  </Button>
                 </div>
               </form>
             ) : (
               <>
                 <OAuthButtons />
                 <Divider />
-                <form onSubmit={view === "login" ? handleLogin : handleSignup} className="space-y-3">
+                <form
+                  onSubmit={view === "login" ? handleLogin : handleSignup}
+                  className="space-y-3"
+                >
                   {view === "signup" && (
                     <div>
                       <label className={labelClass}>Full Name</label>
                       <input
                         value={fullName}
-                        onChange={(e) => setFullName(e.target.value)}
+                        onChange={e => setFullName(e.target.value)}
                         placeholder="Your name"
                         required
                         className={inputClass}
@@ -437,18 +525,31 @@ const AuthModal = ({ open, onOpenChange, defaultTab = "login" }: AuthModalProps)
                     <input
                       type="email"
                       value={email}
-                      onChange={(e) => setEmail(e.target.value)}
+                      onChange={e => setEmail(e.target.value)}
                       placeholder="you@example.com"
                       required
                       className={inputClass}
                     />
                   </div>
                   <div>
-                    <label className={labelClass}>Password</label>
+                    <div className="flex items-center justify-between mb-1.5">
+                      <label className="block text-xs font-semibold text-foreground">
+                        Password
+                      </label>
+                      {view === "login" && (
+                        <button
+                          type="button"
+                          onClick={() => setView("forgot")}
+                          className="text-xs font-medium text-primary hover:text-primary/80 transition-colors"
+                        >
+                          Forgot password?
+                        </button>
+                      )}
+                    </div>
                     <input
                       type="password"
                       value={password}
-                      onChange={(e) => setPassword(e.target.value)}
+                      onChange={e => setPassword(e.target.value)}
                       placeholder="••••••••"
                       required
                       minLength={6}
@@ -456,27 +557,25 @@ const AuthModal = ({ open, onOpenChange, defaultTab = "login" }: AuthModalProps)
                     />
                   </div>
 
-                  {view === "login" && (
-                    <div className="pt-1">
-                      <button
-                        type="button"
-                        onClick={() => setView("forgot")}
-                        className="text-[11px] font-mono tracking-[0.15em] text-background/40 hover:text-background transition-colors underline underline-offset-4"
-                      >
-                        Forgot password?
-                      </button>
-                    </div>
-                  )}
-
                   <div className="pt-1">
-                    <button
+                    <Button
                       type="submit"
                       disabled={loading}
-                      className="group w-full flex items-center justify-between bg-background text-foreground h-10 px-5 text-[11px] font-mono tracking-[0.2em] uppercase hover:opacity-90 transition-opacity disabled:opacity-50"
+                      className="w-full h-11 rounded-xl text-sm font-semibold gap-2 border border-primary bg-primary text-primary-foreground hover:bg-primary/90"
                     >
-                      <span>{loading ? "Please wait..." : view === "login" ? "Sign In" : "Create Account"}</span>
-                      <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-                    </button>
+                      <span>
+                        {loading
+                          ? "Please wait..."
+                          : view === "login"
+                            ? "Sign In"
+                            : "Create Account"}
+                      </span>
+                      {loading ? (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                      ) : (
+                        <ArrowRight className="w-4 h-4" />
+                      )}
+                    </Button>
                   </div>
                 </form>
               </>
