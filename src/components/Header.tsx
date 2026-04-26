@@ -6,7 +6,6 @@ import { Menu, X, ArrowRight, FileText, Settings } from "lucide-react";
 import { useState, useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
-import cardoxaLogo from "@/assets/cardoxa-logo.png";
 import { useAuth } from "@/hooks/useAuth";
 import AuthModal from "@/components/AuthModal";
 import ProfileDropdown from "@/components/ProfileDropdown";
@@ -14,7 +13,9 @@ import ProfileDropdown from "@/components/ProfileDropdown";
 const Header = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
-  const [authDefaultTab, setAuthDefaultTab] = useState<"login" | "signup">("login");
+  const [authDefaultTab, setAuthDefaultTab] = useState<"login" | "signup">(
+    "login",
+  );
   const { user, profile, loading, signOut } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
@@ -26,7 +27,9 @@ const Header = () => {
     } else {
       document.body.style.overflow = "";
     }
-    return () => { document.body.style.overflow = ""; };
+    return () => {
+      document.body.style.overflow = "";
+    };
   }, [mobileMenuOpen]);
 
   const openAuth = (tab: "login" | "signup") => {
@@ -65,21 +68,24 @@ const Header = () => {
 
   return (
     <>
-      <header className="w-full py-2 px-6 bg-background/90 backdrop-blur-xl border-b border-border/50 fixed top-0 z-[60] transition-all duration-300">
+      <header className="w-full py-0 px-6 bg-background/90 backdrop-blur-xl border-b border-border/50 fixed top-0 z-[60] transition-all duration-300">
         <div className="container flex items-center justify-between">
           <div className="flex items-center">
-            <Link href="/">
+            <Link href="/" className="flex items-center gap-2">
               <img
-                src={cardoxaLogo.src}
+                src="/CarDoxa256.png"
                 alt="CarDoxa"
-                className="h-10 md:h-12 w-auto"
+                className="h-14 md:h-16 w-auto"
                 loading="eager"
               />
+              <span className="text-base md:text-xl font-light italic text-muted-foreground tracking-tighter">
+                CarDoxa
+              </span>
             </Link>
           </div>
 
           <nav className="hidden lg:flex items-center gap-8">
-            {navLinks.map((link) => (
+            {navLinks.map(link => (
               <button
                 key={link.href}
                 onClick={() => handleNavClick(link.href)}
@@ -91,20 +97,27 @@ const Header = () => {
           </nav>
 
           <div className="hidden lg:flex items-center gap-3">
-            {!loading && (
-              user ? (
-                <ProfileDropdown user={user} profile={profile} onSignOut={signOut} />
+            {!loading &&
+              (user ? (
+                <ProfileDropdown
+                  user={user}
+                  profile={profile}
+                  onSignOut={signOut}
+                />
               ) : (
                 <>
-                  <Button variant="ghost" size="sm" onClick={() => openAuth("login")}>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => openAuth("login")}
+                  >
                     Login
                   </Button>
                   <Button size="sm" onClick={() => openAuth("signup")}>
                     Sign Up
                   </Button>
                 </>
-              )
-            )}
+              ))}
           </div>
 
           <button
@@ -150,7 +163,11 @@ const Header = () => {
                     ? "opacity-100 translate-x-0"
                     : "opacity-0 -translate-x-8"
                 }`}
-                style={{ transitionDelay: mobileMenuOpen ? `${index * 80 + 100}ms` : "0ms" }}
+                style={{
+                  transitionDelay: mobileMenuOpen
+                    ? `${index * 80 + 100}ms`
+                    : "0ms",
+                }}
               >
                 <div className="flex items-baseline gap-4">
                   <span className="text-[10px] font-mono text-muted-foreground">
@@ -168,53 +185,74 @@ const Header = () => {
           {/* Bottom section */}
           <div
             className={`transition-all duration-500 ease-out ${
-              mobileMenuOpen ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"
+              mobileMenuOpen
+                ? "opacity-100 translate-y-0"
+                : "opacity-0 translate-y-4"
             }`}
             style={{ transitionDelay: mobileMenuOpen ? "500ms" : "0ms" }}
           >
-            {!loading && (
-              user ? (
-                  <div className="flex flex-col gap-4">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 flex items-center justify-center bg-foreground text-background font-semibold text-[10px] tracking-wider">
-                          {(profile?.full_name?.[0] || user.email?.[0] || "U").toUpperCase()}
-                        </div>
-                        <div>
-                          <p className="text-sm font-medium text-foreground">{profile?.full_name || user.email}</p>
-                          <p className="text-[10px] text-muted-foreground font-mono">
-                            {profile?.remaining_checks ?? 0} checks remaining
-                          </p>
-                        </div>
+            {!loading &&
+              (user ? (
+                <div className="flex flex-col gap-4">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="w-8 h-8 flex items-center justify-center bg-foreground text-background font-semibold text-[10px] tracking-wider">
+                        {(
+                          profile?.full_name?.[0] ||
+                          user.email?.[0] ||
+                          "U"
+                        ).toUpperCase()}
                       </div>
-                      <Button variant="ghost" size="sm" onClick={() => { signOut(); setMobileMenuOpen(false); }} className="text-xs uppercase tracking-wider">
-                        Sign Out
-                      </Button>
+                      <div>
+                        <p className="text-sm font-medium text-foreground">
+                          {profile?.full_name || user.email}
+                        </p>
+                        <p className="text-[10px] text-muted-foreground font-mono">
+                          {profile?.remaining_checks ?? 0} checks remaining
+                        </p>
+                      </div>
                     </div>
-                    
-                    {/* Dashboard Quick Links for Mobile */}
-                    <div className="grid grid-cols-2 gap-2 mt-4">
-                      <Button 
-                        variant="outline" 
-                        size="sm" 
-                        className="rounded-none text-[9px] uppercase tracking-widest h-10 border-border"
-                        onClick={() => { setMobileMenuOpen(false); router.push("/dashboard/reports"); }}
-                      >
-                        <FileText className="w-3 h-3 mr-2" />
-                        My Reports
-                      </Button>
-                      <Button 
-                        variant="outline" 
-                        size="sm" 
-                        className="rounded-none text-[9px] uppercase tracking-widest h-10 border-border"
-                        onClick={() => { setMobileMenuOpen(false); router.push("/dashboard/settings"); }}
-                      >
-                        <Settings className="w-3 h-3 mr-2" />
-                        Settings
-                      </Button>
-                    </div>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        signOut();
+                        setMobileMenuOpen(false);
+                      }}
+                      className="text-xs uppercase tracking-wider"
+                    >
+                      Sign Out
+                    </Button>
                   </div>
 
+                  {/* Dashboard Quick Links for Mobile */}
+                  <div className="grid grid-cols-2 gap-2 mt-4">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="rounded-none text-[9px] uppercase tracking-widest h-10 border-border"
+                      onClick={() => {
+                        setMobileMenuOpen(false);
+                        router.push("/dashboard/reports");
+                      }}
+                    >
+                      <FileText className="w-3 h-3 mr-2" />
+                      My Reports
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="rounded-none text-[9px] uppercase tracking-widest h-10 border-border"
+                      onClick={() => {
+                        setMobileMenuOpen(false);
+                        router.push("/dashboard/settings");
+                      }}
+                    >
+                      <Settings className="w-3 h-3 mr-2" />
+                      Settings
+                    </Button>
+                  </div>
+                </div>
               ) : (
                 <div className="flex gap-3">
                   <Button
@@ -232,13 +270,16 @@ const Header = () => {
                     <ArrowRight className="w-3 h-3 ml-2" />
                   </Button>
                 </div>
-              )
-            )}
+              ))}
           </div>
         </div>
       </div>
 
-      <AuthModal open={authModalOpen} onOpenChange={setAuthModalOpen} defaultTab={authDefaultTab} />
+      <AuthModal
+        open={authModalOpen}
+        onOpenChange={setAuthModalOpen}
+        defaultTab={authDefaultTab}
+      />
     </>
   );
 };

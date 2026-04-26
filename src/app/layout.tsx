@@ -28,7 +28,7 @@ export const metadata: Metadata = {
   authors: [{ name: "CarDoxa" }],
   creator: "CarDoxa",
   metadataBase: new URL(
-    process.env.NEXT_PUBLIC_SITE_URL || "https://cardoxa.com"
+    process.env.NEXT_PUBLIC_SITE_URL || "https://cardoxa.com",
   ),
   openGraph: {
     type: "website",
@@ -48,6 +48,11 @@ export const metadata: Metadata = {
     index: true,
     follow: true,
   },
+  icons: {
+    icon: "/CarDoxa256.png",
+    shortcut: "/CarDoxa256.png",
+    apple: "/CarDoxa256.png",
+  },
 };
 
 export default function RootLayout({
@@ -61,9 +66,7 @@ export default function RootLayout({
         <Providers>
           <div className="min-h-screen flex flex-col">
             <Header />
-            <main className="flex-1">
-              {children}
-            </main>
+            <main className="flex-1">{children}</main>
             <Footer />
           </div>
           <Toaster />

@@ -1,6 +1,5 @@
 "use client";
 
-import cardoxaLogo from "@/assets/cardoxa-logo.png";
 import { useScrollAnimation } from "@/hooks/useScrollAnimation";
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
@@ -65,9 +64,9 @@ const Footer = () => {
           <div className="col-span-2 md:col-span-1">
             <Link href="/">
               <img
-                src={cardoxaLogo.src}
+                src="/CarDoxa256.png"
                 alt="CarDoxa"
-                className="h-8 sm:h-10 md:h-12 w-auto mb-4 sm:mb-6"
+                className="h-14 sm:h-16 md:h-20 w-auto mb-4 sm:mb-6"
                 loading="lazy"
               />
             </Link>

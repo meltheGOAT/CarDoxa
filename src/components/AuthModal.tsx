@@ -425,8 +425,8 @@ const AuthModal = ({
             ) : (
               <div className="space-y-2">
                 <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 border border-border bg-card shadow-sm rounded-xl flex items-center justify-center flex-shrink-0">
-                    <Car className="w-4 h-4 text-foreground" />
+                  <div className="w-16 h-16 flex items-center justify-center flex-shrink-0">
+                    <img src="/CarDoxa256.png" alt="CarDoxa" className="w-full h-full object-contain" />
                   </div>
                   <h2 className="text-xl font-bold tracking-tight text-foreground leading-tight">
                     {view === "login"
