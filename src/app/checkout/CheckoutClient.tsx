@@ -28,6 +28,9 @@ const CheckoutContent = () => {
   const router = useRouter();
   const { user, profile, loading } = useAuth();
   const planName = searchParams.get("plan");
+  const checkoutType = searchParams.get("type");
+  const vin1 = searchParams.get("vin1");
+  const vin2 = searchParams.get("vin2");
   const [isProcessing, setIsProcessing] = useState(false);
 
   useEffect(() => {
@@ -37,7 +40,27 @@ const CheckoutContent = () => {
     }
   }, [user, loading, router]);
 
-  const plan = pricingPlans.find(p => p.name === planName) || pricingPlans[1]; // Default to Single Report
+  let plan = pricingPlans.find(p => p.name === planName) || pricingPlans[1]; // Default to Single Report
+
+  if (checkoutType === "compare") {
+    plan = {
+      name: "VIN Battle Comparison",
+      description: "Side-by-side history comparison for two vehicles",
+      price: 22000,
+      period: "one-time",
+      features: [
+        "2 Full Vehicle History Reports",
+        "Side-by-Side Analysis",
+        "Accident & Damage History",
+        "Title Information",
+        "Mileage Verification",
+        "Lifetime Access to Battle"
+      ],
+      featured: true,
+      cta: "Unlock Battle",
+      checks: 2
+    };
+  }
 
   const config = {
     reference: (new Date()).getTime().toString(),
@@ -55,7 +78,10 @@ const CheckoutContent = () => {
       ],
       user_id: user?.id,
       plan_name: plan.name,
-      credits_added: plan.checks
+      credits_added: checkoutType === "compare" ? 0 : plan.checks,
+      checkout_type: checkoutType || "regular",
+      vin1: vin1,
+      vin2: vin2
     }
   };
 
@@ -63,36 +89,24 @@ const CheckoutContent = () => {
 
   const onSuccess = async (reference: any) => {
     setIsProcessing(true);
-    try {
-      // In a real production app, you should verify the reference on your server
-      // using a Supabase Edge Function or Next.js API route before updating the database.
-      // For this implementation, we simulate the server-side verification:
-      
-      if (user) {
-        await supabase.from("transactions").insert({
-          user_id: user.id,
-          plan_name: plan.name,
-          amount: plan.price,
-          credits_added: plan.checks,
-          status: 'completed',
-          // You could store reference.reference here
-        });
-        
-        if (profile) {
-          await supabase
-            .from("profiles")
-            .update({ remaining_checks: (profile.remaining_checks || 0) + plan.checks })
-            .eq("user_id", user.id);
-        }
-      }
-
-      setIsProcessing(false);
-      toast.success(`Payment successful! Your credits have been added.`);
-      router.push("/dashboard/reports");
-    } catch (err) {
-      console.error("Transaction error:", err);
-      setIsProcessing(false);
-      toast.error("Failed to process transaction. Please contact support.");
+    // SECURITY: All credit updates and transaction recording are handled
+    // server-side by the Paystack webhook (/api/webhooks/paystack/route.ts)
+    // which verifies the HMAC signature before making any changes.
+    // We only show a success message and redirect here.
+    
+    if (checkoutType === "compare" && vin1 && vin2) {
+      toast.success("VIN Battle Unlocked! Redirecting to your battle results...");
+      // Give webhook a moment to process before redirecting
+      setTimeout(() => {
+        router.push(`/dashboard/compare?vin1=${vin1}&vin2=${vin2}`);
+        setIsProcessing(false);
+      }, 2000);
+    } else {
+      toast.success("Payment successful! Your credits are being processed...");
+      setTimeout(() => {
+        router.push("/dashboard/reports");
+        setIsProcessing(false);
+      }, 2000);
     }
   };
 
@@ -182,69 +196,33 @@ const CheckoutContent = () => {
                   <div className="flex items-start gap-4 p-4 bg-muted/20 border border-muted-foreground/10">
                     <AlertCircle className="w-5 h-5 text-muted-foreground/60 shrink-0 mt-0.5" />
                     <div>
-                      <p className="text-xs font-bold uppercase tracking-tight mb-1">Dummy Crypto Implementation</p>
+                      <p className="text-xs font-bold uppercase tracking-tight mb-1">Coming Soon</p>
                       <p className="text-[11px] text-muted-foreground leading-relaxed">
-                        Crypto payments are currently in development. Select a currency below to proceed with the simulation.
+                        Crypto payments are currently in development. Please use Paystack for now.
                       </p>
                     </div>
                   </div>
 
                   <div className="grid grid-cols-3 gap-4">
                     {["BTC", "ETH", "USDC"].map((coin) => (
-                      <button 
+                      <div 
                         key={coin}
-                        type="button"
-                        className="p-4 border border-border hover:border-foreground transition-all flex flex-col items-center gap-3 group"
+                        className="p-4 border border-border flex flex-col items-center gap-3 opacity-40 cursor-not-allowed"
                       >
-                         <div className="w-10 h-10 bg-muted/40 rounded-full flex items-center justify-center group-hover:bg-foreground group-hover:text-background transition-colors">
+                         <div className="w-10 h-10 bg-muted/40 rounded-full flex items-center justify-center">
                             <span className="text-[10px] font-black">{coin}</span>
                          </div>
-                         <span className="text-[9px] font-mono tracking-widest uppercase text-muted-foreground">Select {coin}</span>
-                      </button>
+                         <span className="text-[9px] font-mono tracking-widest uppercase text-muted-foreground">{coin}</span>
+                      </div>
                     ))}
                   </div>
 
                   <Button 
-                    onClick={async () => {
-                       setIsProcessing(true);
-                       try {
-                         await new Promise(resolve => setTimeout(resolve, 2000));
-                         
-                         if (user) {
-                           await supabase.from("transactions").insert({
-                             user_id: user.id,
-                             plan_name: plan.name,
-                             amount: plan.price,
-                             credits_added: plan.checks,
-                             status: 'completed'
-                           });
-
-                           const { data: profile } = await supabase
-                             .from("profiles")
-                             .select("remaining_checks")
-                             .eq("user_id", user.id)
-                             .single();
-                             
-                           if (profile) {
-                             await supabase
-                               .from("profiles")
-                               .update({ remaining_checks: (profile.remaining_checks || 0) + plan.checks })
-                               .eq("user_id", user.id);
-                           }
-                         }
-
-                         setIsProcessing(false);
-                         toast.success("Simulation Complete: Crypto received!");
-                         router.push("/dashboard/reports");
-                       } catch (err) {
-                         setIsProcessing(false);
-                         toast.error("Simulation failed.");
-                       }
-                    }}
+                    disabled
                     variant="outline"
-                    className="w-full h-14 rounded-none text-xs font-black uppercase tracking-[0.2em] border-foreground hover:bg-foreground hover:text-background transition-all"
+                    className="w-full h-14 rounded-none text-xs font-black uppercase tracking-[0.2em] border-foreground opacity-40 cursor-not-allowed"
                   >
-                    Proceed with dummy payment
+                    Coming Soon
                   </Button>
                 </div>
               </TabsContent>
@@ -281,14 +259,14 @@ const CheckoutContent = () => {
                       {plan.name}
                     </h3>
                     <p className="text-[10px] uppercase tracking-widest text-background/60">
-                      Vehicle History Plan
+                      {checkoutType === "compare" ? "Comparison Bundle" : "Vehicle History Plan"}
                     </p>
                   </div>
-                  <span className="text-2xl font-black">${plan.price}</span>
+                  <span className="text-2xl font-black">₦{plan.price.toLocaleString()}</span>
                 </div>
 
                 <div className="space-y-2">
-                  {plan.features.slice(0, 4).map((f, i) => (
+                  {plan.features.slice(0, 6).map((f, i) => (
                     <div key={i} className="flex items-center gap-2 text-[11px] text-background/80">
                       <CheckCircle2 className="w-3.5 h-3.5 opacity-40 shrink-0" />
                       <span>{f}</span>
@@ -300,18 +278,18 @@ const CheckoutContent = () => {
               <div className="py-6 space-y-4 border-b border-background/20">
                  <div className="flex justify-between text-xs uppercase tracking-wider font-bold">
                     <span>Subtotal</span>
-                    <span>${plan.price}</span>
+                    <span>₦{plan.price.toLocaleString()}</span>
                  </div>
                  <div className="flex justify-between text-xs uppercase tracking-wider font-bold text-background/40">
                     <span>Tax</span>
-                    <span>$0.00</span>
+                    <span>₦0.00</span>
                  </div>
               </div>
 
               <div className="pt-6">
                  <div className="flex justify-between items-center">
                     <span className="text-[10px] font-mono uppercase tracking-[0.3em] font-bold">Total</span>
-                    <span className="text-4xl font-black tracking-tighter">${plan.price}</span>
+                    <span className="text-4xl font-black tracking-tighter">₦{plan.price.toLocaleString()}</span>
                  </div>
               </div>
             </div>

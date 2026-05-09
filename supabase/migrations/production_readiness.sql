@@ -130,3 +130,24 @@ BEGIN
     RETURN TRUE;
 END;
 $$;
+
+-- 6. REFUND CREDIT FUNCTION
+-- ==========================================
+-- This function atomically increments user credits if an API call fails
+-- after credits were already deducted.
+CREATE OR REPLACE FUNCTION public.increment_user_credits(
+    p_user_id UUID,
+    p_amount INT DEFAULT 1
+)
+RETURNS BOOLEAN
+LANGUAGE plpgsql
+SECURITY DEFINER
+AS $$
+BEGIN
+    UPDATE public.profiles
+    SET remaining_checks = remaining_checks + p_amount
+    WHERE user_id = p_user_id;
+
+    RETURN TRUE;
+END;
+$$;

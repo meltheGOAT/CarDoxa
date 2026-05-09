@@ -53,12 +53,14 @@ const VinSearchCard = ({ className, title = "Vehicle Lookup" }: VinSearchCardPro
               VIN Number
             </label>
             <Input
+              id="vin-search-input"
               type="text"
               placeholder="Enter 17-character VIN"
               value={vin}
               onChange={(e) => setVin(e.target.value)}
               className="h-12 sm:h-14 font-mono text-base sm:text-lg tracking-[0.2em] sm:tracking-[0.3em] uppercase bg-background border-border text-center focus-visible:ring-foreground"
               maxLength={17}
+              aria-label="Enter 17-character Vehicle Identification Number"
             />
             <div className="flex justify-between mt-2 text-[10px] text-muted-foreground px-1">
               <span>{error && <span className="text-foreground font-medium">{error}</span>}</span>
@@ -67,9 +69,11 @@ const VinSearchCard = ({ className, title = "Vehicle Lookup" }: VinSearchCardPro
           </div>
 
           <Button
+            id="vin-search-button"
             className="w-full h-12 sm:h-14 gap-3 text-xs sm:text-sm font-semibold tracking-wide uppercase group bg-foreground text-background hover:bg-foreground/90 rounded-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] transition-transform active:translate-x-[1px] active:translate-y-[1px] active:shadow-none"
             onClick={handleDecode}
             disabled={isDecoding || vin.length !== 17}
+            aria-label="Run full VIN check"
           >
             {isDecoding ? (
               <>

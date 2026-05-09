@@ -20,7 +20,8 @@ import {
   LogOut,
   ChevronRight,
   User as UserIcon,
-  Search
+  Search,
+  Swords
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -28,7 +29,15 @@ import VinSearchCard from "@/components/VinSearchCard";
 import { pricingPlans } from "@/data/pricingPlans";
 import PricingCard from "@/components/PricingCard";
 import VinResultModal from "@/components/VinResultModal";
+import CompareTool from "@/components/CompareTool";
+import { Suspense } from "react";
 
+interface NavItem {
+  id: string;
+  label: string;
+  icon: any;
+  href?: string;
+}
 
 const Dashboard = () => {
   const params = useParams();
@@ -37,6 +46,7 @@ const Dashboard = () => {
   const { user, profile, loading, signOut } = useAuth();
   
   const [reports, setReports] = useState<any[]>([]);
+  const [battles, setBattles] = useState<any[]>([]);
   const [selectedReport, setSelectedReport] = useState<any>(null);
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
   const [transactions, setTransactions] = useState<any[]>([]);
@@ -56,7 +66,7 @@ const Dashboard = () => {
     
     setIsDataLoading(true);
     try {
-      const [reportsRes, transactionsRes] = await Promise.all([
+      const [reportsRes, transactionsRes, battlesRes] = await Promise.all([
         supabase
           .from("reports")
           .select("*")
@@ -66,11 +76,21 @@ const Dashboard = () => {
           .from("transactions")
           .select("*")
           .eq("user_id", user.id)
+          .order("created_at", { ascending: false }),
+        supabase
+          .from("comparisons")
+          .select(`
+            *,
+            report_a:reports!report_a_id(year, make, model, vin),
+            report_b:reports!report_b_id(year, make, model, vin)
+          `)
+          .eq("user_id", user.id)
           .order("created_at", { ascending: false })
       ]);
 
       if (reportsRes.data) setReports(reportsRes.data);
       if (transactionsRes.data) setTransactions(transactionsRes.data);
+      if (battlesRes.data) setBattles(battlesRes.data);
     } catch (err) {
       console.error("Error fetching dashboard data:", err);
     } finally {
@@ -135,9 +155,11 @@ const Dashboard = () => {
   const initials = displayName.slice(0, 1).toUpperCase();
   const checksRemaining = profile?.remaining_checks ?? 0;
 
-  const navItems = [
+  const navItems: NavItem[] = [
     { id: "purchase", label: "Purchase reports", icon: CreditCard },
     { id: "reports", label: "My reports", icon: FileText },
+    { id: "battles", label: "My Battles", icon: Swords },
+    { id: "compare", label: "Compare VINs", icon: Search },
     { id: "transactions", label: "Transactions", icon: Receipt },
     { id: "settings", label: "Settings", icon: Settings },
   ];
@@ -177,9 +199,9 @@ const Dashboard = () => {
              {/* Navigation Menu */}
              <nav className="flex flex-col gap-0.5 overflow-hidden">
                {navItems.map((item) => (
-                 <button
+                 <Link
                    key={item.id}
-                   onClick={() => router.push(`/dashboard/${item.id}`)}
+                   href={item.href || `/dashboard/${item.id}`}
                    className={cn(
                      "flex items-center justify-between px-4 py-3.5 text-[10px] uppercase tracking-[0.15em] font-bold transition-all duration-200 group border-l-2",
                      tab === item.id 
@@ -195,7 +217,7 @@ const Dashboard = () => {
                      <span>{item.label}</span>
                    </div>
                    {tab === item.id && <ChevronRight className="w-3 h-3 text-foreground/40" />}
-                 </button>
+                 </Link>
                ))}
                
                <button
@@ -238,9 +260,9 @@ const Dashboard = () => {
           {/* Mobile Tablet Navigation Tabs */}
           <div className="lg:hidden mb-8 -mx-4 sm:mx-0 overflow-x-auto no-scrollbar border-b border-border flex">
             {navItems.map((item) => (
-              <button
+              <Link
                 key={item.id}
-                onClick={() => router.push(`/dashboard/${item.id}`)}
+                href={item.href || `/dashboard/${item.id}`}
                 className={cn(
                   "px-6 py-4 text-[10px] uppercase font-bold tracking-[0.15em] whitespace-nowrap border-b-2 transition-colors",
                   tab === item.id 
@@ -249,7 +271,7 @@ const Dashboard = () => {
                 )}
               >
                 {item.label}
-              </button>
+              </Link>
             ))}
           </div>
 
@@ -310,7 +332,7 @@ const Dashboard = () => {
                               </div>
                            </div>
                            <div className="text-right">
-                              <p className="text-sm font-black tracking-tighter">${t.amount}</p>
+                              <p className="text-sm font-black tracking-tighter">₦{t.amount}</p>
                               <p className="text-[9px] font-bold text-green-600 uppercase tracking-widest mt-1">{t.status}</p>
                            </div>
                         </div>
@@ -407,6 +429,88 @@ const Dashboard = () => {
               </div>
             )}
 
+            {/* Battles Section */}
+            {tab === "battles" && (
+              <div className="flex-1 flex flex-col relative z-10 animate-fade-in">
+                {battles.length === 0 ? (
+                  <div className="flex-1 flex flex-col items-center justify-center text-center py-12 px-4 h-full">
+                    <div className="w-16 h-16 bg-muted/20 flex items-center justify-center mb-6">
+                      <Swords className="w-8 h-8 text-muted-foreground/30" />
+                    </div>
+                    <p className="font-bold text-base uppercase tracking-tight text-foreground mb-2">No battles found</p>
+                    <p className="text-xs text-muted-foreground max-w-sm leading-relaxed">
+                      You haven't compared any vehicles yet. Go to the "Compare VINs" tab to start your first vehicle battle.
+                    </p>
+                    <Button 
+                      variant="outline" 
+                      className="mt-6 rounded-none uppercase text-[10px] font-black tracking-widest px-8"
+                      onClick={() => router.push("/dashboard/compare")}
+                    >
+                      Compare VINs
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 pt-2">
+                    {battles.map((b) => (
+                      <div key={b.id} className="border-2 border-border bg-muted/5 hover:border-foreground transition-all duration-300 group overflow-hidden relative">
+                        <div className="absolute top-0 right-0 p-2 opacity-10 group-hover:opacity-100 transition-opacity">
+                           <Swords className="w-12 h-12 text-foreground" />
+                        </div>
+                        
+                        <div className="p-6 space-y-6">
+                           <div className="flex items-center justify-between">
+                              <div className="space-y-1">
+                                 <p className="text-[10px] font-mono font-bold text-muted-foreground uppercase tracking-widest">Comparison Battle</p>
+                                 <p className="text-[9px] text-muted-foreground">{new Date(b.created_at).toLocaleDateString()}</p>
+                              </div>
+                              <Badge className="bg-emerald-500 text-white rounded-none border-none text-[9px] uppercase font-black px-2 py-0.5">Unlocked</Badge>
+                           </div>
+
+                           <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-4 py-4 border-y border-border/50">
+                              <div className="text-center space-y-2">
+                                 <p className="text-[10px] font-black uppercase text-foreground">{b.report_a?.year} {b.report_a?.make}</p>
+                                 <p className="text-[9px] font-mono text-muted-foreground truncate max-w-[120px]">{b.vin_a}</p>
+                              </div>
+                              <div className="w-8 h-8 bg-foreground text-background flex items-center justify-center rotate-45">
+                                 <span className="text-[10px] font-black -rotate-45">VS</span>
+                              </div>
+                              <div className="text-center space-y-2">
+                                 <p className="text-[10px] font-black uppercase text-foreground">{b.report_b?.year} {b.report_b?.make}</p>
+                                 <p className="text-[9px] font-mono text-muted-foreground truncate max-w-[120px]">{b.vin_b}</p>
+                              </div>
+                           </div>
+
+                           <Button 
+                              className="w-full h-10 rounded-none bg-foreground text-background text-[10px] font-black uppercase tracking-widest hover:bg-foreground/90 transition-all"
+                              onClick={() => {
+                                 // We don't have a standalone battle page yet, but we can pre-populate the compare tool
+                                 router.push(`/dashboard/compare?vin1=${b.vin_a}&vin2=${b.vin_b}`);
+                              }}
+                           >
+                              Revisit Battle
+                           </Button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+            {tab === "compare" && (
+              <div className="flex-1 animate-fade-in">
+                <div className="mb-10 max-w-xl">
+                  <h3 className="text-2xl font-black uppercase tracking-tighter mb-2">Compare Vehicles</h3>
+                  <p className="text-xs text-muted-foreground leading-relaxed">
+                    Compare two vehicles side by side. Decode specifications, safety details, and history 
+                    to make an informed decision before you buy.
+                  </p>
+                </div>
+                <Suspense fallback={<div className="h-48 animate-pulse bg-muted/20" />}>
+                  <CompareTool />
+                </Suspense>
+              </div>
+            )}
+
 
 
 
@@ -440,7 +544,7 @@ const Dashboard = () => {
                 <div className="p-6 border border-dashed border-border flex items-center justify-between max-w-5xl">
                    <div className="space-y-1">
                       <p className="text-[10px] font-mono uppercase tracking-[0.2em] text-muted-foreground">Secure Checkout</p>
-                      <p className="text-xs font-bold text-foreground">Verified by Stripe & CoinPayments</p>
+                      <p className="text-xs font-bold text-foreground">Verified by Paystack</p>
                    </div>
                    <div className="flex gap-4 grayscale opacity-40">
                       {/* Placeholder icons would go here, using simple text for now to maintain aesthetic */}
@@ -515,8 +619,9 @@ const Dashboard = () => {
           isOpen={isReportModalOpen}
           onClose={() => setIsReportModalOpen(false)}
           vin={selectedReport.vin}
-          results={selectedReport.full_data?.specs || []}
-          recalls={selectedReport.full_data?.recalls || []}
+          results={(selectedReport.full_data as any)?.rawResults || []}
+          recalls={(selectedReport.full_data as any)?.recalls || []}
+          decodedInfo={(selectedReport.full_data as any)?.specs}
         />
       )}
     </div>

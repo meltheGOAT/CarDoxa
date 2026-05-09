@@ -14,6 +14,84 @@ export type Database = {
   }
   public: {
     Tables: {
+      comparisons: {
+        Row: {
+          created_at: string | null
+          id: string
+          report_a_id: string | null
+          report_b_id: string | null
+          status: string | null
+          updated_at: string | null
+          user_id: string
+          vin_a: string
+          vin_b: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          report_a_id?: string | null
+          report_b_id?: string | null
+          status?: string | null
+          updated_at?: string | null
+          user_id: string
+          vin_a: string
+          vin_b: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          report_a_id?: string | null
+          report_b_id?: string | null
+          status?: string | null
+          updated_at?: string | null
+          user_id?: string
+          vin_a?: string
+          vin_b?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "comparisons_report_a_id_fkey"
+            columns: ["report_a_id"]
+            isOneToOne: false
+            referencedRelation: "reports"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "comparisons_report_b_id_fkey"
+            columns: ["report_b_id"]
+            isOneToOne: false
+            referencedRelation: "reports"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      contact_messages: {
+        Row: {
+          created_at: string
+          email: string
+          id: string
+          message: string
+          name: string
+          subject: string | null
+        }
+        Insert: {
+          created_at?: string
+          email: string
+          id?: string
+          message: string
+          name: string
+          subject?: string | null
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          id?: string
+          message?: string
+          name?: string
+          subject?: string | null
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           created_at: string
@@ -120,43 +198,17 @@ export type Database = {
           },
         ]
       }
-      contact_messages: {
-        Row: {
-          id: string
-          created_at: string
-          name: string
-          email: string
-          subject: string | null
-          message: string
-        }
-        Insert: {
-          id?: string
-          created_at?: string
-          name: string
-          email: string
-          subject?: string | null
-          message: string
-        }
-        Update: {
-          id?: string
-          created_at?: string
-          name?: string
-          email?: string
-          subject?: string | null
-          message?: string
-        }
-        Relationships: []
-      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
       decrement_user_credits: {
-        Args: {
-          p_user_id: string
-          p_amount?: number
-        }
+        Args: { p_amount?: number; p_user_id: string }
+        Returns: boolean
+      }
+      increment_user_credits: {
+        Args: { p_amount?: number; p_user_id: string }
         Returns: boolean
       }
     }

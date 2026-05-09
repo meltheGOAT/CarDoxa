@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import type { Json } from "@/integrations/supabase/types";
+import { analytics, AnalyticsEvents } from "@/lib/analytics";
 
 export interface VinResult {
   Variable: string;
@@ -131,13 +131,16 @@ export const useVinDecoder = () => {
    * Calls ClearVin Preview API + NHTSA for supplementary specs.
    */
   const handleDecode = async () => {
-    if (vin.length !== 17) {
-      setError("VIN must be exactly 17 characters");
+    // VIN format: 17 alphanumeric characters, excluding I, O, Q (ISO 3779)
+    const VIN_REGEX = /^[A-HJ-NPR-Z0-9]{17}$/;
+    if (!VIN_REGEX.test(vin)) {
+      setError("VIN must be exactly 17 valid characters (A-Z, 0-9, excluding I, O, Q).");
       return;
     }
 
     setError("");
     setIsDecoding(true);
+    analytics.trackEvent(AnalyticsEvents.VIN_SEARCH, { vin });
     setDecodedInfo(null);
     setAllResults([]);
     setRecalls([]);
@@ -200,6 +203,7 @@ export const useVinDecoder = () => {
         
         setDecodedInfo(decodedData);
         setIsModalOpen(true);
+        analytics.trackEvent(AnalyticsEvents.VIN_DECODE_SUCCESS, { vin, source: "clearvin", make: decodedData.make, model: decodedData.model });
       } else {
         // ClearVin failed — fall back to NHTSA data
         console.warn("ClearVin preview failed, falling back to NHTSA:", cvData);
@@ -231,11 +235,13 @@ export const useVinDecoder = () => {
         } else {
           setDecodedInfo(decodedData);
           setIsModalOpen(true);
+          analytics.trackEvent(AnalyticsEvents.VIN_DECODE_SUCCESS, { vin, source: "nhtsa", make: decodedData.make, model: decodedData.model });
         }
       }
     } catch (err) {
       console.error("VIN decode error:", err);
       setError("Failed to decode VIN. Please try again.");
+      analytics.trackEvent(AnalyticsEvents.VIN_DECODE_ERROR, { vin });
     } finally {
       setIsDecoding(false);
     }
@@ -243,62 +249,47 @@ export const useVinDecoder = () => {
 
   /**
    * fetchFullReport — PAID, requires login + credits
-   * Deducts 1 credit, fetches full HTML report from ClearVin, saves to DB.
+   * Calls the secure fetch-report Edge Function which atomically:
+   * 1. Verifies authentication
+   * 2. Checks and deducts credits
+   * 3. Fetches the full HTML report from ClearVin
+   * 4. Saves the report to the user's account
+   * 5. Refunds credits if the API call fails
    */
   const fetchFullReport = async (vinNumber: string): Promise<{ html: string | null; error: string | null }> => {
-    // 1. Check if user is logged in
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
-      return { html: null, error: "login_required" };
-    }
-
-    // 2. Check and deduct credits atomically
-    const { data: hasCredits, error: rpcError } = await supabase.rpc("decrement_user_credits", {
-      p_user_id: user.id,
-      p_amount: 1
-    });
-
-    if (rpcError || !hasCredits) {
-      return { html: null, error: "no_credits" };
-    }
-
-    // 3. Fetch the full HTML report from ClearVin
+    analytics.trackEvent(AnalyticsEvents.FULL_REPORT_REQUESTED, { vin: vinNumber });
     try {
-      const { data, error: fnError } = await supabase.functions.invoke("clearvin", {
-        body: { vin: vinNumber, action: "report_html" }
+      const { data, error: fnError } = await supabase.functions.invoke("fetch-report", {
+        body: {
+          vin: vinNumber,
+          format: "html",
+          make: decodedInfo?.make,
+          model: decodedInfo?.model,
+          year: decodedInfo?.year,
+          decodedInfo: decodedInfo,
+          rawResults: allResults,
+          recalls: recalls,
+          auctions: auctionResults,
+          clearVinPreview: clearVinPreview,
+        }
       });
 
-      if (fnError || data?.status !== "ok") {
-        console.error("Full report fetch failed:", fnError || data);
+      if (fnError) {
+        console.error("fetch-report invocation error:", fnError);
         return { html: null, error: "api_error" };
       }
 
-      const html = data.html;
-      setReportHtml(html);
-
-      // 4. Save the report to their account
-      try {
-        await supabase.from("reports").insert({
-          user_id: user.id,
-          vin: vinNumber,
-          make: decodedInfo?.make || "N/A",
-          model: decodedInfo?.model || "N/A",
-          year: decodedInfo?.year || "N/A",
-          full_data: {
-            specs: decodedInfo,
-            recalls: recalls,
-            auctions: auctionResults,
-            clearvin_preview: clearVinPreview,
-            previewImageURL: clearVinPreview?.previewImageURL,
-            auctionHistoryRecords: clearVinPreview?.auctionHistoryRecords,
-            hasFullReport: true,
-          } as unknown as Json
-        });
-      } catch (saveError) {
-        console.error("Failed to save report to DB:", saveError);
+      if (data?.error) {
+        return { html: null, error: data.error };
       }
 
-      return { html, error: null };
+      if (data?.status === "ok" && data?.html) {
+        setReportHtml(data.html);
+        analytics.trackEvent(AnalyticsEvents.FULL_REPORT_SUCCESS, { vin: vinNumber });
+        return { html: data.html, error: null };
+      }
+
+      return { html: null, error: "api_error" };
     } catch (err) {
       console.error("Full report error:", err);
       return { html: null, error: "api_error" };

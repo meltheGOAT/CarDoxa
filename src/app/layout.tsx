@@ -37,12 +37,14 @@ export const metadata: Metadata = {
     title: "CarDoxa | Uncover the Truth About Your Vehicle",
     description:
       "Decode any VIN instantly. Get comprehensive vehicle history reports with accident, recall, and auction data.",
+    images: ["/CarDoxa256.png"],
   },
   twitter: {
     card: "summary_large_image",
     title: "CarDoxa | Uncover the Truth About Your Vehicle",
     description:
       "Decode any VIN instantly. Get comprehensive vehicle history reports with accident, recall, and auction data.",
+    images: ["/CarDoxa256.png"],
   },
   robots: {
     index: true,

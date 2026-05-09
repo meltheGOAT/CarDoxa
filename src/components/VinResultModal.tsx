@@ -410,7 +410,7 @@ const VinResultModal = ({
   if (fullReportHtml) {
     return (
       <Dialog open={isOpen} onOpenChange={onClose}>
-        <DialogContent className="max-w-5xl max-h-[95vh] p-0 flex flex-col gap-0 border-0 rounded-2xl shadow-2xl overflow-hidden bg-background">
+        <DialogContent className="max-w-5xl max-h-[95vh] p-0 flex flex-col gap-0 border-0 rounded-2xl shadow-2xl overflow-hidden bg-background [&>button.absolute]:hidden">
           <div className="bg-muted/30 border-b border-border p-4 flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="p-2 bg-primary/10 rounded-full text-primary">
@@ -458,7 +458,7 @@ const VinResultModal = ({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-4xl max-h-[90vh] p-0 gap-0 border-0 rounded-2xl shadow-2xl overflow-hidden bg-background top-[55%] sm:top-[56%] translate-y-[-50%]">
+      <DialogContent className="max-w-4xl max-h-[90vh] p-0 gap-0 border-0 rounded-2xl shadow-2xl overflow-hidden bg-background [&>button.absolute]:hidden">
         {/* Header */}
         <div className="bg-gradient-to-b from-muted/50 to-background border-b border-border p-5 sm:p-6 pb-4">
           <div className="flex items-start justify-between gap-4">

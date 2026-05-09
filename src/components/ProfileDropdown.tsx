@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { LogOut, Car, Settings, History, CreditCard, HelpCircle, ChevronRight } from "lucide-react";
+import { LogOut, Car, Settings, History, CreditCard, HelpCircle, ChevronRight, Swords } from "lucide-react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import type { User } from "@supabase/supabase-js";
 
 interface ProfileDropdownProps {
@@ -48,6 +49,7 @@ const ProfileDropdown = ({ user, profile, onSignOut }: ProfileDropdownProps) => 
 
   const menuItems = [
     { icon: History, label: "Report History", path: "/dashboard/reports" },
+    { icon: Swords, label: "Compare Vehicles", path: "/dashboard/compare" },
     { icon: CreditCard, label: "Buy Checks", path: "/dashboard/purchase" },
     { icon: Settings, label: "Account Settings", path: "/dashboard/settings" },
     { icon: HelpCircle, label: "Help & Support", path: "/contact" },
@@ -114,15 +116,16 @@ const ProfileDropdown = ({ user, profile, onSignOut }: ProfileDropdownProps) => 
         {/* Menu items */}
         <div className="py-1.5 bg-background">
           {menuItems.map((item) => (
-            <button
+            <Link
               key={item.label}
-              onClick={() => handleNavigate(item.path)}
+              href={item.path}
+              onClick={() => setIsOpen(false)}
               className="w-full flex items-center gap-3 px-5 py-2.5 text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors text-left"
             >
               <item.icon className="w-4 h-4" />
               <span className="flex-1">{item.label}</span>
               <ChevronRight className="w-3.5 h-3.5 opacity-50" />
-            </button>
+            </Link>
           ))}
         </div>
 

@@ -6,9 +6,12 @@ import VinSearchCard from "./VinSearchCard";
 import { useScrollAnimation } from "@/hooks/useScrollAnimation";
 
 const HeroSection = () => {
-  const { ref: leftRef, isVisible: leftVisible } = useScrollAnimation({ threshold: 0.2 });
-  const { ref: rightRef, isVisible: rightVisible } = useScrollAnimation({ threshold: 0.2 });
-
+  const { ref: leftRef, isVisible: leftVisible } = useScrollAnimation({
+    threshold: 0.2,
+  });
+  const { ref: rightRef, isVisible: rightVisible } = useScrollAnimation({
+    threshold: 0.2,
+  });
 
   return (
     <section className="min-h-screen flex items-center px-4 sm:px-6 bg-background relative overflow-hidden pt-20 md:pt-24 lg:pt-0">
@@ -24,7 +27,7 @@ const HeroSection = () => {
       {/* Large decorative text */}
       <div className="absolute -right-8 top-1/2 -translate-y-1/2 pointer-events-none select-none hidden lg:block">
         <span className="text-[20rem] font-black text-foreground/[0.02] leading-none tracking-tighter">
-          VIN
+          CARDOXA
         </span>
       </div>
 
@@ -34,21 +37,24 @@ const HeroSection = () => {
           <div
             ref={leftRef}
             className={`transition-all duration-700 ease-out ${
-              leftVisible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-8"
+              leftVisible
+                ? "opacity-100 translate-y-0"
+                : "opacity-0 translate-y-8"
             }`}
           >
-
             <h1 className="text-5xl sm:text-6xl md:text-7xl lg:text-8xl font-black text-foreground leading-[0.9] tracking-tighter mb-6 sm:mb-8">
               Don't
               <br />
               buy
               <br />
-              <span className="text-muted-foreground italic font-light">blind.</span>
+              <span className="text-muted-foreground italic font-light">
+                blind.
+              </span>
             </h1>
 
             <p className="text-sm sm:text-base text-muted-foreground max-w-md leading-relaxed mb-8 sm:mb-12">
-              Run any VIN through 900+ databases instantly.
-              Accidents, recalls, ownership — everything surfaces.
+              Run any VIN through 900+ databases instantly. Accidents, recalls,
+              ownership — everything surfaces.
             </p>
 
             {/* Stats row */}
@@ -61,12 +67,18 @@ const HeroSection = () => {
                 <div
                   key={stat.label}
                   className={`transition-all duration-500 ease-out ${
-                    leftVisible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"
+                    leftVisible
+                      ? "opacity-100 translate-y-0"
+                      : "opacity-0 translate-y-4"
                   }`}
                   style={{ transitionDelay: `${400 + i * 150}ms` }}
                 >
-                  <div className="text-xl sm:text-2xl font-black text-foreground tracking-tight">{stat.value}</div>
-                  <div className="text-[10px] sm:text-xs text-muted-foreground mt-0.5">{stat.label}</div>
+                  <div className="text-xl sm:text-2xl font-black text-foreground tracking-tight">
+                    {stat.value}
+                  </div>
+                  <div className="text-[10px] sm:text-xs text-muted-foreground mt-0.5">
+                    {stat.label}
+                  </div>
                 </div>
               ))}
             </div>
@@ -76,7 +88,9 @@ const HeroSection = () => {
           <div
             ref={rightRef}
             className={`transition-all duration-700 ease-out delay-200 ${
-              rightVisible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-8"
+              rightVisible
+                ? "opacity-100 translate-y-0"
+                : "opacity-0 translate-y-8"
             }`}
           >
             <VinSearchCard />
@@ -88,4 +102,3 @@ const HeroSection = () => {
 };
 
 export default HeroSection;
-

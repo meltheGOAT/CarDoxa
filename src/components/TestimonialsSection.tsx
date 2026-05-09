@@ -8,7 +8,7 @@ const testimonials = [
     name: "Adebayo Ogundimu",
     location: "Lagos, Nigeria",
     avatar: "AO",
-    text: "Saved me from buying a salvage title car from the US. The report showed accident history the seller never mentioned. Best $30 I've ever spent!",
+    text: "Saved me from buying a salvage title car from the US. The report showed accident history the seller never mentioned. Best ₦15,000 I've ever spent!",
   },
   {
     name: "Kwame Asante",

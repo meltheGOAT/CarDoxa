@@ -55,11 +55,16 @@ const Header = () => {
       }
     } else {
       // Regular page link
-      router.push(href);
+      if (href === "/compare" && user) {
+        router.push("/dashboard/compare");
+      } else {
+        router.push(href);
+      }
     }
   };
 
   const navLinks = [
+    { label: "Compare", href: "/compare" },
     { label: "About", href: "/about" },
     { label: "How it Works", href: "#how-it-works" },
     { label: "Pricing", href: "#pricing" },
