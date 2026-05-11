@@ -1,7 +1,7 @@
 export interface PricingPlan {
   name: string;
   description: string;
-  price: number;
+  price: number | string;
   period: string;
   features: string[];
   featured: boolean;
@@ -64,7 +64,7 @@ export const pricingPlans: PricingPlan[] = [
   {
     name: "Dealer Pro",
     description: "For dealerships & professionals",
-    price: 200000,
+    price: "Custom",
     period: "per month",
     features: [
       "Unlimited Reports",

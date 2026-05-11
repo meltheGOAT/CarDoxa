@@ -11,35 +11,35 @@ import { useScrollAnimation } from "@/hooks/useScrollAnimation";
 const faqs = [
   {
     question: "Why should I check a VIN before buying an imported car in Africa?",
-    answer: "Many vehicles sold in Africa are imported from the US, Europe, and Japan. These cars may have hidden histories including accidents, flood damage, salvage titles, or odometer rollbacks. A VIN check reveals the complete history before it reaches African shores, protecting you from costly surprises.",
+    answer: "Many vehicles sold in Africa are imported from the USA and Canada. These cars may have hidden histories including accidents, flood damage, salvage titles, or odometer rollbacks. A VIN check reveals the complete history before it reaches African shores, protecting you from costly surprises.",
   },
   {
     question: "What countries in Africa does CarDoxa cover?",
-    answer: "CarDoxa serves car buyers across all African countries including Nigeria, Kenya, Ghana, South Africa, Tanzania, Uganda, Ethiopia, Cameroon, and more. Our reports cover vehicles imported from the US, Canada, Europe, Japan, Korea, and UAE—the most common import sources for African markets.",
+    answer: "CarDoxa serves car buyers across all African countries including Nigeria, Kenya, Ghana, South Africa, and more. Our reports specifically cover vehicles imported from the USA and Canada—the primary sources for many African markets.",
   },
   {
     question: "How do I find the VIN on an imported vehicle?",
     answer: "The VIN is a unique 17-character code found on the dashboard (visible through the windshield), driver's side door jamb, or on import documents. For vehicles at auction or with dealers, always request the VIN before purchase and verify it matches the paperwork.",
   },
   {
-    question: "What does your report reveal about US auction vehicles?",
-    answer: "Our reports show complete auction history including photos from Copart, IAAI, and Manheim auctions. You'll see the condition grade, damage type (front-end, rear-end, flood, etc.), final bid price, and whether the vehicle was declared a total loss—critical information for African buyers.",
+    question: "What does your report reveal about US and Canadian auction vehicles?",
+    answer: "Our reports show complete auction history including photos from major North American auto auctions like Copart, IAAI, and Manheim. You'll see the condition grade, damage type (front-end, flood, etc.), final bid price, and whether the vehicle was declared a total loss.",
   },
   {
     question: "Can you detect odometer rollback on imported cars?",
-    answer: "Yes! Odometer fraud is common with imported vehicles. Our reports track mileage readings from multiple checkpoints—service records, inspections, and sales—to flag any discrepancies or rollbacks before the car was shipped to Africa.",
+    answer: "Yes! Odometer fraud is common with imported vehicles. Our reports track mileage readings from multiple North American checkpoints—service records, state inspections, and sales—to flag any discrepancies or rollbacks before the car was shipped to Africa.",
   },
   {
     question: "What's the difference between salvage, rebuilt, and clean titles?",
-    answer: "A clean title means no major damage. A salvage title indicates the vehicle was declared a total loss by insurance. A rebuilt title means a salvage vehicle was repaired and passed inspection. Many salvage/rebuilt vehicles are exported to Africa—our reports clearly identify title status.",
+    answer: "A clean title means no major damage. A salvage title indicates the vehicle was declared a total loss by insurance. A rebuilt title means a salvage vehicle was repaired and passed inspection. Many salvage/rebuilt vehicles from North America are exported to Africa—our reports clearly identify title status.",
   },
   {
     question: "How quickly will I receive my report?",
-    answer: "Most reports are generated instantly within 2-3 seconds. For vehicles from less common sources, it may take up to a few minutes. You'll receive an email notification when your comprehensive report is ready.",
+    answer: "Reports are generated instantly. Once your payment is confirmed, the full history report is immediately available on your dashboard and ready to download as a PDF.",
   },
   {
     question: "Is CarDoxa different from free VIN decoders?",
-    answer: "Absolutely. Free VIN decoders only show basic specs (make, model, year). CarDoxa pulls from 900+ databases to reveal accidents, title problems, auction history, theft records, recalls, and true mileage—the information that actually protects African car buyers from fraud.",
+    answer: "Absolutely. Free VIN decoders only show basic manufacturing specs. CarDoxa leverages ClearVin to pull official DMV, insurance, and auction records directly from the USA and Canada to reveal accidents, title problems, theft records, and true mileage.",
   },
 ];
 

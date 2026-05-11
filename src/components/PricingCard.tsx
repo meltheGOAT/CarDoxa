@@ -54,17 +54,20 @@ const PricingCard = ({ plan, index, isVisible = true, onClick }: PricingCardProp
 
       <div className="mb-6 sm:mb-8">
         <span className={cn(
-          "text-4xl sm:text-5xl font-black tracking-tighter",
+          typeof plan.price === 'string' ? "text-3xl sm:text-4xl" : "text-4xl sm:text-5xl",
+          "font-black tracking-tighter",
           plan.featured ? "text-background" : "text-foreground"
         )}>
-          ₦{plan.price}
+          {typeof plan.price === 'number' ? `₦${plan.price.toLocaleString()}` : plan.price}
         </span>
-        <span className={cn(
-          "text-[10px] sm:text-xs ml-1",
-          plan.featured ? "text-background/50" : "text-muted-foreground"
-        )}>
-          /{plan.period}
-        </span>
+        {typeof plan.price === 'number' && (
+          <span className={cn(
+            "text-[10px] sm:text-xs ml-1",
+            plan.featured ? "text-background/50" : "text-muted-foreground"
+          )}>
+            /{plan.period}
+          </span>
+        )}
       </div>
 
       <ul className="space-y-2.5 sm:space-y-3 flex-1 mb-6 sm:mb-8">

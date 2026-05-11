@@ -57,6 +57,8 @@ export const metadata: Metadata = {
   },
 };
 
+import { IdleLogoutProvider } from "@/components/providers/IdleLogoutProvider";
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -66,13 +68,15 @@ export default function RootLayout({
     <html lang="en">
       <body className={inter.className}>
         <Providers>
-          <div className="min-h-screen flex flex-col">
-            <Header />
-            <main className="flex-1">{children}</main>
-            <Footer />
-          </div>
-          <Toaster />
-          <Sonner />
+          <IdleLogoutProvider>
+            <div className="min-h-screen flex flex-col">
+              <Header />
+              <main className="flex-1">{children}</main>
+              <Footer />
+            </div>
+            <Toaster />
+            <Sonner />
+          </IdleLogoutProvider>
         </Providers>
       </body>
     </html>

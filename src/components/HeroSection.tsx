@@ -42,7 +42,7 @@ const HeroSection = () => {
                 : "opacity-0 translate-y-8"
             }`}
           >
-            <h1 className="text-5xl sm:text-6xl md:text-7xl lg:text-8xl font-black text-foreground leading-[0.9] tracking-tighter mb-6 sm:mb-8">
+            <h1 className="text-5xl sm:text-6xl md:text-7xl lg:text-8xl font-black text-foreground leading-[0.9] tracking-tighter mb-3 sm:mb-4">
               Don't
               <br />
               buy
@@ -52,33 +52,35 @@ const HeroSection = () => {
               </span>
             </h1>
 
-            <p className="text-sm sm:text-base text-muted-foreground max-w-md leading-relaxed mb-8 sm:mb-12">
-              Run any VIN through 900+ databases instantly. Accidents, recalls,
-              ownership — everything surfaces.
+            <p className="text-sm sm:text-base text-muted-foreground max-w-md leading-relaxed mb-4 sm:mb-6">
+              Too many car buyers in Nigeria unknowingly purchase accidented,
+              tampered, or rolled-back vehicles. CarDoxa helps you uncover
+              hidden history before you pay.
             </p>
 
             {/* Stats row */}
-            <div className="flex gap-8 sm:gap-12">
+            <div className="flex flex-wrap gap-2 sm:gap-3 mt-4">
               {[
-                { value: "900+", label: "Databases" },
-                { value: "50K+", label: "Users" },
-                { value: "<3s", label: "Results" },
+                { value: "US & CA", label: "Vehicle Data" },
+                { value: "Official", label: "Auction Records" },
+                // { value: "Instant", label: "Report Delivery" },
               ].map((stat, i) => (
                 <div
                   key={stat.label}
-                  className={`transition-all duration-500 ease-out ${
+                  className={`transition-all duration-500 ease-out flex items-center gap-2 px-3 sm:px-4 py-1.5 sm:py-2 bg-foreground/5 border border-border/50 rounded-full ${
                     leftVisible
                       ? "opacity-100 translate-y-0"
                       : "opacity-0 translate-y-4"
                   }`}
                   style={{ transitionDelay: `${400 + i * 150}ms` }}
                 >
-                  <div className="text-xl sm:text-2xl font-black text-foreground tracking-tight">
+                  <span className="text-sm font-bold text-foreground">
                     {stat.value}
-                  </div>
-                  <div className="text-[10px] sm:text-xs text-muted-foreground mt-0.5">
+                  </span>
+                  <span className="w-1 h-1 rounded-full bg-border flex-shrink-0" />
+                  <span className="text-xs font-medium text-muted-foreground">
                     {stat.label}
-                  </div>
+                  </span>
                 </div>
               ))}
             </div>

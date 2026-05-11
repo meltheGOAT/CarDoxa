@@ -14,7 +14,7 @@ const steps = [
     icon: FileText,
     number: "02",
     title: "We Scan Databases",
-    description: "Our system checks 900+ data sources including government records and insurance databases.",
+    description: "Our system checks multiple data sources including government records and insurance databases.",
   },
   {
     icon: CheckCircle,

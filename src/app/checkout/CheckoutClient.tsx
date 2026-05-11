@@ -65,7 +65,7 @@ const CheckoutContent = () => {
   const config = {
     reference: (new Date()).getTime().toString(),
     email: user?.email || "",
-    amount: Math.round(plan.price * 100), // Amount is in the country's lowest currency. E.g Kobo, so 20000 kobo = N200
+    amount: typeof plan.price === 'number' ? Math.round(plan.price * 100) : 0, // Amount is in the country's lowest currency. E.g Kobo, so 20000 kobo = N200
     publicKey: process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY || "pk_test_dummy",
     currency: 'NGN', // Changed to NGN for Naira payments
     metadata: {
