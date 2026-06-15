@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useTranslation } from "react-i18next";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -24,6 +25,7 @@ import { toast } from "sonner";
 import { usePaystackPayment } from 'react-paystack';
 
 const CheckoutContent = () => {
+  const { t } = useTranslation();
   const searchParams = useSearchParams();
   const router = useRouter();
   const { user, profile, loading } = useAuth();
@@ -31,6 +33,7 @@ const CheckoutContent = () => {
   const checkoutType = searchParams.get("type");
   const vin1 = searchParams.get("vin1");
   const vin2 = searchParams.get("vin2");
+  const reportVin = searchParams.get("vin"); // VIN that triggered the no_credits redirect
   const [isProcessing, setIsProcessing] = useState(false);
 
   useEffect(() => {
@@ -89,24 +92,56 @@ const CheckoutContent = () => {
 
   const onSuccess = async (reference: any) => {
     setIsProcessing(true);
-    // SECURITY: All credit updates and transaction recording are handled
-    // server-side by the Paystack webhook (/api/webhooks/paystack/route.ts)
-    // which verifies the HMAC signature before making any changes.
-    // We only show a success message and redirect here.
     
+    // In local development, trigger the webhook directly from the client to add credits
+    if (window.location.hostname === "localhost") {
+      try {
+        const res = await fetch("/api/webhooks/paystack", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            event: "charge.success",
+            data: {
+              reference: reference.reference || reference,
+              amount: Number(plan.price) * 100,
+              metadata: {
+                user_id: user?.id,
+                plan_name: plan.name,
+                credits_added: checkoutType === "compare" ? 0 : plan.checks,
+                checkout_type: checkoutType || "regular",
+                vin1: vin1,
+                vin2: vin2,
+                report_vin: reportVin,
+              }
+            }
+          })
+        });
+        const body = await res.json();
+        console.log("Local webhook bypass response:", res.status, body);
+      } catch (err) {
+        console.error("Failed to trigger local webhook bypass:", err);
+      }
+    }
+
     if (checkoutType === "compare" && vin1 && vin2) {
       toast.success("VIN Battle Unlocked! Redirecting to your battle results...");
-      // Give webhook a moment to process before redirecting
       setTimeout(() => {
         router.push(`/dashboard/compare?vin1=${vin1}&vin2=${vin2}`);
         setIsProcessing(false);
-      }, 2000);
+      }, 3000);
     } else {
-      toast.success("Payment successful! Your credits are being processed...");
+      toast.success("Payment successful! Fetching your report now...");
       setTimeout(() => {
-        router.push("/dashboard/reports");
+        // If user came from a VIN search with no credits, take them directly back to fetch that report
+        if (reportVin) {
+          router.push(`/dashboard/reports?autovin=${encodeURIComponent(reportVin)}`);
+        } else {
+          router.push("/dashboard/reports");
+        }
         setIsProcessing(false);
-      }, 2000);
+      }, 3000);
     }
   };
 
@@ -139,7 +174,7 @@ const CheckoutContent = () => {
           className="group flex items-center gap-2 text-[10px] font-mono uppercase tracking-[0.2em] text-muted-foreground hover:text-foreground transition-colors mb-12"
         >
           <ArrowLeft className="w-3.5 h-3.5 group-hover:-translate-x-1 transition-transform" />
-          Back to plans
+          {t("checkout.backToPlans", "Back to plans")}
         </button>
 
         <div className="grid lg:grid-cols-[1fr_400px] gap-16 items-start">
@@ -147,10 +182,10 @@ const CheckoutContent = () => {
           <div className="space-y-12">
             <div>
               <h1 className="text-4xl font-black uppercase tracking-tighter text-foreground mb-4">
-                Secure Checkout
+                {t("checkout.secureCheckout")}
               </h1>
               <p className="text-sm text-muted-foreground leading-relaxed max-w-md">
-                Complete your purchase to unlock detailed vehicle history reports instantly.
+                {t("checkout.unlockReports")}
               </p>
             </div>
 
@@ -161,14 +196,14 @@ const CheckoutContent = () => {
                   className="rounded-none py-4 text-[10px] uppercase font-black tracking-widest data-[state=active]:bg-foreground data-[state=active]:text-background transition-all"
                 >
                   <CreditCard className="w-4 h-4 mr-2" />
-                  Paystack
+                  {t("checkout.paystackTab", "Paystack")}
                 </TabsTrigger>
                 <TabsTrigger 
                   value="crypto" 
                   className="rounded-none py-4 text-[10px] uppercase font-black tracking-widest data-[state=active]:bg-foreground data-[state=active]:text-background transition-all"
                 >
                   <Bitcoin className="w-4 h-4 mr-2" />
-                  Crypto
+                  {t("checkout.cryptoTab", "Crypto")}
                 </TabsTrigger>
               </TabsList>
 
@@ -176,7 +211,7 @@ const CheckoutContent = () => {
                 <div className="space-y-8 animate-in fade-in slide-in-from-bottom-2 border border-border p-8 text-center flex flex-col items-center justify-center min-h-[300px]">
                    <CreditCard className="w-12 h-12 text-muted-foreground/30 mb-4" />
                    <p className="text-sm text-muted-foreground max-w-sm">
-                      You will be redirected to Paystack's secure checkout flow to complete your payment via Card, Bank Transfer, or Mobile Money.
+                      {t("checkout.redirecting")}
                    </p>
                   <div className="pt-8 w-full">
                     <Button 
@@ -184,7 +219,7 @@ const CheckoutContent = () => {
                       disabled={isProcessing}
                       className="w-full h-14 rounded-none text-xs font-black uppercase tracking-[0.2em] flex items-center justify-between px-8"
                     >
-                      <span>{isProcessing ? "Processing..." : "Pay with Paystack"}</span>
+                      <span>{isProcessing ? t("checkout.processing", "Processing...") : t("checkout.payWithPaystack", "Pay with Paystack")}</span>
                       <Lock className="w-4 h-4 opacity-50" />
                     </Button>
                   </div>
@@ -196,9 +231,9 @@ const CheckoutContent = () => {
                   <div className="flex items-start gap-4 p-4 bg-muted/20 border border-muted-foreground/10">
                     <AlertCircle className="w-5 h-5 text-muted-foreground/60 shrink-0 mt-0.5" />
                     <div>
-                      <p className="text-xs font-bold uppercase tracking-tight mb-1">Coming Soon</p>
+                      <p className="text-xs font-bold uppercase tracking-tight mb-1">{t("checkout.comingSoon")}</p>
                       <p className="text-[11px] text-muted-foreground leading-relaxed">
-                        Crypto payments are currently in development. Please use Paystack for now.
+                        {t("checkout.cryptoInDev")}
                       </p>
                     </div>
                   </div>
@@ -222,7 +257,7 @@ const CheckoutContent = () => {
                     variant="outline"
                     className="w-full h-14 rounded-none text-xs font-black uppercase tracking-[0.2em] border-foreground opacity-40 cursor-not-allowed"
                   >
-                    Coming Soon
+                    {t("checkout.comingSoon")}
                   </Button>
                 </div>
               </TabsContent>
@@ -232,11 +267,11 @@ const CheckoutContent = () => {
             <div className="flex flex-col sm:flex-row gap-8 pt-12 border-t border-border">
                <div className="flex items-center gap-3">
                   <ShieldCheck className="w-5 h-5 text-muted-foreground/40" />
-                  <span className="text-[10px] uppercase font-bold tracking-[0.1em] text-muted-foreground">SSL Secured Payment</span>
+                  <span className="text-[10px] uppercase font-bold tracking-[0.1em] text-muted-foreground">{t("checkout.sslSecured")}</span>
                </div>
                <div className="flex items-center gap-3">
                   <CheckCircle2 className="w-5 h-5 text-muted-foreground/40" />
-                  <span className="text-[10px] uppercase font-bold tracking-[0.1em] text-muted-foreground">100% Satisfaction Guarantee</span>
+                  <span className="text-[10px] uppercase font-bold tracking-[0.1em] text-muted-foreground">{t("checkout.satisfactionGuarantee")}</span>
                </div>
             </div>
           </div>
@@ -249,7 +284,7 @@ const CheckoutContent = () => {
               <div className="absolute top-2 right-2 w-3 h-3 border-t-2 border-r-2 border-background" />
               
               <h2 className="text-[10px] font-mono uppercase tracking-[0.3em] text-background/50 mb-6">
-                Order Summary
+                {t("checkout.orderSummary")}
               </h2>
               
               <div className="space-y-6 pb-6 border-b border-background/20">
@@ -259,7 +294,7 @@ const CheckoutContent = () => {
                       {plan.name}
                     </h3>
                     <p className="text-[10px] uppercase tracking-widest text-background/60">
-                      {checkoutType === "compare" ? "Comparison Bundle" : "Vehicle History Plan"}
+                      {checkoutType === "compare" ? t("checkout.comparisonBundle", "Comparison Bundle") : t("checkout.historyPlan", "Vehicle History Plan")}
                     </p>
                   </div>
                   <span className="text-2xl font-black">₦{plan.price.toLocaleString()}</span>
@@ -277,25 +312,25 @@ const CheckoutContent = () => {
 
               <div className="py-6 space-y-4 border-b border-background/20">
                  <div className="flex justify-between text-xs uppercase tracking-wider font-bold">
-                    <span>Subtotal</span>
+                    <span>{t("checkout.subtotal")}</span>
                     <span>₦{plan.price.toLocaleString()}</span>
                  </div>
                  <div className="flex justify-between text-xs uppercase tracking-wider font-bold text-background/40">
-                    <span>Tax</span>
+                    <span>{t("checkout.tax")}</span>
                     <span>₦0.00</span>
                  </div>
               </div>
 
               <div className="pt-6">
                  <div className="flex justify-between items-center">
-                    <span className="text-[10px] font-mono uppercase tracking-[0.3em] font-bold">Total</span>
+                    <span className="text-[10px] font-mono uppercase tracking-[0.3em] font-bold">{t("checkout.total")}</span>
                     <span className="text-4xl font-black tracking-tighter">₦{plan.price.toLocaleString()}</span>
                  </div>
               </div>
             </div>
 
             <p className="mt-8 text-[11px] text-muted-foreground leading-relaxed text-center px-4">
-              By completing your purchase, you agree to our Terms of Service andNMVTIS Consumer Information disclosure.
+              {t("checkout.agreement")}
             </p>
           </div>
         </div>
@@ -306,8 +341,9 @@ const CheckoutContent = () => {
 };
 
 const Checkout = () => {
+  const { t } = useTranslation();
   return (
-    <React.Suspense fallback={<div className="min-h-screen flex items-center justify-center">Loading...</div>}>
+    <React.Suspense fallback={<div className="min-h-screen flex items-center justify-center">{t("checkout.loading")}</div>}>
       <CheckoutContent />
     </React.Suspense>
   );

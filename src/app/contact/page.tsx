@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Mail, MapPin, Clock, ArrowRight } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { useTranslation } from "react-i18next";
 
 const contactInfo = [
   {
@@ -29,6 +30,7 @@ const contactInfo = [
 ];
 
 const Contact = () => {
+  const { t } = useTranslation();
   const { ref: heroRef, isVisible: heroVisible } = useScrollAnimation();
   const { ref: formRef, isVisible: formVisible } = useScrollAnimation();
   const [loading, setLoading] = useState(false);
@@ -76,15 +78,13 @@ const Contact = () => {
         >
           <div className="container max-w-4xl">
             <p className="text-[10px] font-mono text-muted-foreground tracking-widest uppercase mb-4">
-              Contact Us
+              {t("contact.title")}
             </p>
             <h1 className="text-4xl sm:text-5xl md:text-6xl font-black tracking-tighter text-foreground leading-[0.95] mb-6">
-              Get in touch.
+              {t("contact.subtitle")}
             </h1>
             <p className="text-base sm:text-lg text-muted-foreground max-w-2xl leading-relaxed">
-              Have a question about our reports, need help with your account, or
-              want to explore partnership opportunities? We'd love to hear from
-              you.
+              {t("contact.description")}
             </p>
           </div>
         </section>
@@ -101,7 +101,7 @@ const Contact = () => {
               {/* Info */}
               <div>
                 <p className="text-[10px] font-mono text-muted-foreground tracking-widest uppercase mb-6">
-                  Details
+                  {t("contact.details")}
                 </p>
                 <div className="space-y-6">
                   {contactInfo.map((item) => (
@@ -111,7 +111,7 @@ const Contact = () => {
                       </div>
                       <div>
                         <p className="text-[10px] font-mono text-muted-foreground tracking-widest uppercase mb-1">
-                          {item.label}
+                          {t(`contact.${item.label.toLowerCase().replace(/\s+/g, '')}`, item.label)}
                         </p>
                         {item.href ? (
                           <a
@@ -132,13 +132,13 @@ const Contact = () => {
               {/* Form */}
               <div className="border border-border p-6 sm:p-8">
                 <p className="text-[10px] font-mono text-muted-foreground tracking-widest uppercase mb-6">
-                  Send a Message
+                  {t("contact.sendMessage")}
                 </p>
                 <form onSubmit={handleSubmit} className="space-y-5">
                   <div className="grid sm:grid-cols-2 gap-4">
                     <div className="space-y-2">
                       <Label htmlFor="name" className="text-xs uppercase tracking-wider text-muted-foreground">
-                        Name
+                        {t("contact.name")}
                       </Label>
                       <Input
                         id="name"
@@ -149,7 +149,7 @@ const Contact = () => {
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="email" className="text-xs uppercase tracking-wider text-muted-foreground">
-                        Email
+                        {t("contact.email")}
                       </Label>
                       <Input
                         id="email"
@@ -161,9 +161,9 @@ const Contact = () => {
                     </div>
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="subject" className="text-xs uppercase tracking-wider text-muted-foreground">
-                      Subject
-                    </Label>
+                      <Label htmlFor="subject" className="text-xs uppercase tracking-wider text-muted-foreground">
+                        {t("contact.subject")}
+                      </Label>
                     <Input
                       id="subject"
                       required
@@ -172,9 +172,9 @@ const Contact = () => {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="message" className="text-xs uppercase tracking-wider text-muted-foreground">
-                      Message
-                    </Label>
+                      <Label htmlFor="message" className="text-xs uppercase tracking-wider text-muted-foreground">
+                        {t("contact.message")}
+                      </Label>
                     <Textarea
                       id="message"
                       required
@@ -188,7 +188,7 @@ const Contact = () => {
                     disabled={loading}
                     className="w-full h-12 rounded-none text-xs font-semibold tracking-widest uppercase"
                   >
-                    {loading ? "Sending..." : "Send Message"}
+                    {loading ? t("contact.sending", "Sending...") : t("contact.sendMessageButton", "Send Message")}
                     <ArrowRight className="w-3 h-3 ml-2" />
                   </Button>
                 </form>

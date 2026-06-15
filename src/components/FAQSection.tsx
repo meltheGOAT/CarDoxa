@@ -7,45 +7,17 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { useScrollAnimation } from "@/hooks/useScrollAnimation";
-
-const faqs = [
-  {
-    question: "Why should I check a VIN before buying an imported car in Africa?",
-    answer: "Many vehicles sold in Africa are imported from the USA and Canada. These cars may have hidden histories including accidents, flood damage, salvage titles, or odometer rollbacks. A VIN check reveals the complete history before it reaches African shores, protecting you from costly surprises.",
-  },
-  {
-    question: "What countries in Africa does CarDoxa cover?",
-    answer: "CarDoxa serves car buyers across all African countries including Nigeria, Kenya, Ghana, South Africa, and more. Our reports specifically cover vehicles imported from the USA and Canada—the primary sources for many African markets.",
-  },
-  {
-    question: "How do I find the VIN on an imported vehicle?",
-    answer: "The VIN is a unique 17-character code found on the dashboard (visible through the windshield), driver's side door jamb, or on import documents. For vehicles at auction or with dealers, always request the VIN before purchase and verify it matches the paperwork.",
-  },
-  {
-    question: "What does your report reveal about US and Canadian auction vehicles?",
-    answer: "Our reports show complete auction history including photos from major North American auto auctions like Copart, IAAI, and Manheim. You'll see the condition grade, damage type (front-end, flood, etc.), final bid price, and whether the vehicle was declared a total loss.",
-  },
-  {
-    question: "Can you detect odometer rollback on imported cars?",
-    answer: "Yes! Odometer fraud is common with imported vehicles. Our reports track mileage readings from multiple North American checkpoints—service records, state inspections, and sales—to flag any discrepancies or rollbacks before the car was shipped to Africa.",
-  },
-  {
-    question: "What's the difference between salvage, rebuilt, and clean titles?",
-    answer: "A clean title means no major damage. A salvage title indicates the vehicle was declared a total loss by insurance. A rebuilt title means a salvage vehicle was repaired and passed inspection. Many salvage/rebuilt vehicles from North America are exported to Africa—our reports clearly identify title status.",
-  },
-  {
-    question: "How quickly will I receive my report?",
-    answer: "Reports are generated instantly. Once your payment is confirmed, the full history report is immediately available on your dashboard and ready to download as a PDF.",
-  },
-  {
-    question: "Is CarDoxa different from free VIN decoders?",
-    answer: "Absolutely. Free VIN decoders only show basic manufacturing specs. CarDoxa leverages ClearVin to pull official DMV, insurance, and auction records directly from the USA and Canada to reveal accidents, title problems, theft records, and true mileage.",
-  },
-];
+import { useTranslation } from "react-i18next";
 
 const FAQSection = () => {
+  const { t } = useTranslation();
   const { ref: headerRef, isVisible: headerVisible } = useScrollAnimation();
   const { ref: accordionRef, isVisible: accordionVisible } = useScrollAnimation();
+
+  const faqItems = t("faq.items", { returnObjects: true }) as Array<{
+    question: string;
+    answer: string;
+  }>;
 
   return (
     <section id="faq" className="py-16 sm:py-24 md:py-32 lg:py-40 px-4 sm:px-6 bg-background relative">
@@ -66,21 +38,21 @@ const FAQSection = () => {
             }`}
           >
             <span className="text-[11px] font-semibold tracking-widest uppercase text-muted-foreground">
-              FAQ
+              {t("faq.title")}
             </span>
             <h2 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-black text-foreground leading-[0.95] tracking-tighter mt-3 sm:mt-4 mb-4 sm:mb-6">
-              Got
+              {t("faq.got")}
               <br />
-              questions<span className="text-muted-foreground italic font-light">?</span>
+              {t("faq.questions")}<span className="text-muted-foreground italic font-light">?</span>
             </h2>
             <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed max-w-xs">
-              Everything you need to know about our vehicle history reports.
+              {t("faq.subtext")}
             </p>
             <div className="mt-6 sm:mt-8 pt-6 sm:pt-8 border-t border-border">
               <p className="text-xs sm:text-sm text-muted-foreground">
-                Still need help?{" "}
+                {t("faq.stillNeedHelp")}{" "}
                 <a href="#" className="text-foreground underline underline-offset-4 hover:no-underline font-medium">
-                  Contact support
+                  {t("faq.contactSupport")}
                 </a>
               </p>
             </div>
@@ -94,7 +66,7 @@ const FAQSection = () => {
             }`}
           >
             <Accordion type="single" collapsible className="space-y-0">
-              {faqs.map((faq, index) => (
+              {Array.isArray(faqItems) && faqItems.map((faq, index) => (
                 <AccordionItem
                   key={index}
                   value={`item-${index}`}

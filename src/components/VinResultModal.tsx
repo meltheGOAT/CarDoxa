@@ -1,7 +1,8 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslation } from "react-i18next";
 import {
   X,
   Download,
@@ -33,7 +34,6 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
-import jsPDF from "jspdf";
 import type {
   RecallRecord,
   DecodedInfo,
@@ -47,6 +47,7 @@ const RecallItem = ({
   recall: RecallRecord;
   index: number;
 }) => {
+  const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
 
   return (
@@ -75,7 +76,7 @@ const RecallItem = ({
             {recall.Summary && (
               <div>
                 <p className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground mb-1">
-                  Summary
+                  {t("vinResultModal.recallItem.summary", "Summary")}
                 </p>
                 <p className="text-foreground/80 leading-relaxed">
                   {recall.Summary}
@@ -85,7 +86,7 @@ const RecallItem = ({
             {recall.Consequence && (
               <div>
                 <p className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground mb-1">
-                  Risk
+                  {t("vinResultModal.recallItem.risk", "Risk")}
                 </p>
                 <p className="text-foreground/80 leading-relaxed">
                   {recall.Consequence}
@@ -95,7 +96,7 @@ const RecallItem = ({
             {recall.Remedy && (
               <div>
                 <p className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground mb-1">
-                  Remedy
+                  {t("vinResultModal.recallItem.remedy", "Remedy")}
                 </p>
                 <p className="text-foreground/80 leading-relaxed">
                   {recall.Remedy}
@@ -120,14 +121,15 @@ interface VinResultModalProps {
   isOpen: boolean;
   onClose: () => void;
   vin: string;
-  results: VinResult[];
+  results?: VinResult[];
   recalls?: RecallRecord[];
   decodedInfo?: DecodedInfo | null;
   clearVinPreview?: ClearVinPreview | null;
   reportHtml?: string | null;
   onFetchFullReport?: (
     vin: string,
-  ) => Promise<{ html: string | null; error: string | null }>;
+    format?: "html" | "pdf",
+  ) => Promise<{ html: string | null; pdf?: string | null; error: string | null }>;
   onShowAuthModal?: () => void;
 }
 
@@ -186,7 +188,7 @@ const VinResultModal = ({
   isOpen,
   onClose,
   vin,
-  results,
+  results = [],
   recalls = [],
   decodedInfo,
   clearVinPreview,
@@ -194,6 +196,7 @@ const VinResultModal = ({
   onFetchFullReport,
   onShowAuthModal,
 }: VinResultModalProps) => {
+  const { t } = useTranslation();
   const contentRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
   const [isLoadingFullReport, setIsLoadingFullReport] = useState(false);
@@ -201,6 +204,10 @@ const VinResultModal = ({
     reportHtml || null,
   );
   const [reportError, setReportError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setFullReportHtml(reportHtml || null);
+  }, [reportHtml]);
 
   const filteredResults = results.filter((r) => isValidValue(r.Value));
   const groupedResults = filteredResults.reduce(
@@ -241,7 +248,10 @@ const VinResultModal = ({
     }
   };
 
-  const handleDownloadPDF = () => {
+  const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
+
+  const handleGenerateBackupPDF = async () => {
+    const { default: jsPDF } = await import("jspdf");
     const doc = new jsPDF();
     const pageWidth = doc.internal.pageSize.getWidth();
     const margin = 20;
@@ -250,7 +260,7 @@ const VinResultModal = ({
 
     doc.setFontSize(18);
     doc.setFont("helvetica", "bold");
-    doc.text("Vehicle History Report", pageWidth / 2, yPosition, {
+    doc.text(t("vinResultModal.pdf.reportTitle", "Vehicle History Report"), pageWidth / 2, yPosition, {
       align: "center",
     });
     yPosition += 10;
@@ -281,7 +291,7 @@ const VinResultModal = ({
     yPosition += 5;
     doc.setFontSize(10);
     doc.text(
-      `Generated: ${new Date().toLocaleDateString()}`,
+      `${t("vinResultModal.pdf.generated", "Generated")}: ${new Date().toLocaleDateString()}`,
       pageWidth / 2,
       yPosition,
       { align: "center" },
@@ -296,21 +306,21 @@ const VinResultModal = ({
       doc.setFontSize(14);
       doc.setFont("helvetica", "bold");
       doc.setTextColor(0, 100, 200);
-      doc.text("Vehicle Specifications", margin, yPosition);
+      doc.text(t("vinResultModal.specs", "Vehicle Specifications"), margin, yPosition);
       yPosition += 8;
       doc.setTextColor(0, 0, 0);
       doc.setFontSize(10);
 
       const specFields = [
-        ["Make", decodedInfo.make],
-        ["Model", decodedInfo.model],
-        ["Year", decodedInfo.year],
-        ["Trim", decodedInfo.trim],
-        ["Engine", decodedInfo.engine || decodedInfo.engineType],
-        ["Body Style", decodedInfo.style || decodedInfo.bodyStyle],
-        ["Made In", decodedInfo.madeIn || decodedInfo.country],
-        ["MSRP", decodedInfo.msrp],
-        ["Invoice", decodedInfo.invoice],
+        [t("compareResults.labels.make", "Make"), decodedInfo.make],
+        [t("compareResults.labels.model", "Model"), decodedInfo.model],
+        [t("compareResults.labels.year", "Year"), decodedInfo.year],
+        [t("compareResults.labels.trim", "Trim"), decodedInfo.trim],
+        [t("compareResults.labels.engine", "Engine"), decodedInfo.engine || decodedInfo.engineType],
+        [t("compareResults.labels.style", "Body Style"), decodedInfo.style || decodedInfo.bodyStyle],
+        [t("compareResults.labels.madeIn", "Made In"), decodedInfo.madeIn || decodedInfo.country],
+        [t("vinResultModal.msrp", "MSRP"), decodedInfo.msrp],
+        [t("vinResultModal.invoice", "Invoice"), decodedInfo.invoice],
       ];
 
       specFields.forEach(([label, value]) => {
@@ -330,7 +340,7 @@ const VinResultModal = ({
       doc.setFontSize(14);
       doc.setFont("helvetica", "bold");
       doc.setTextColor(200, 50, 50);
-      doc.text(`Safety Recalls (${recalls.length} found)`, margin, yPosition);
+      doc.text(`${t("vinResultModal.safetyRecalls", "Safety Recalls")} (${t("vinResultModal.recordsFound", { count: recalls.length })})`, margin, yPosition);
       yPosition += 8;
       doc.setTextColor(0, 0, 0);
       recalls.forEach((recall, index) => {
@@ -350,46 +360,7 @@ const VinResultModal = ({
       yPosition += 5;
     }
 
-    // NHTSA spec categories
-    categoryOrder.forEach((categoryKey) => {
-      const categoryResults = groupedResults[categoryKey];
-      if (!categoryResults?.length) return;
-      const config = categoryConfig[categoryKey];
-      if (yPosition > 270) {
-        doc.addPage();
-        yPosition = 20;
-      }
-      doc.setFontSize(14);
-      doc.setFont("helvetica", "bold");
-      doc.setTextColor(0, 100, 200);
-      doc.text(config.label, margin, yPosition);
-      yPosition += 8;
-      doc.setTextColor(0, 0, 0);
-      doc.setFontSize(10);
-      doc.setFont("helvetica", "normal");
-      categoryResults.forEach((result) => {
-        if (yPosition > 280) {
-          doc.addPage();
-          yPosition = 20;
-        }
-        const maxLabelWidth = 70;
-        const maxValueWidth = contentWidth - maxLabelWidth - 5;
-        doc.setFont("helvetica", "bold");
-        const labelLines = doc.splitTextToSize(
-          `${result.Variable}:`,
-          maxLabelWidth,
-        );
-        doc.text(labelLines, margin, yPosition);
-        doc.setFont("helvetica", "normal");
-        const valueLines = doc.splitTextToSize(
-          result.Value || "N/A",
-          maxValueWidth,
-        );
-        doc.text(valueLines, margin + maxLabelWidth + 5, yPosition);
-        yPosition += Math.max(labelLines.length, valueLines.length) * 5 + 3;
-      });
-      yPosition += 5;
-    });
+    // NHTSA spec categories removed
 
     const pageCount = doc.getNumberOfPages();
     for (let i = 1; i <= pageCount; i++) {
@@ -406,6 +377,29 @@ const VinResultModal = ({
     doc.save(`VIN-Report-${vin}.pdf`);
   };
 
+  const handleDownloadPDF = async () => {
+    if (onFetchFullReport) {
+      setIsDownloadingPdf(true);
+      try {
+        const result = await onFetchFullReport(vin, "pdf");
+        if (result.pdf) {
+          const linkSource = `data:application/pdf;base64,${result.pdf}`;
+          const downloadLink = document.createElement("a");
+          const fileName = `ClearVin-Report-${vin}.pdf`;
+          downloadLink.href = linkSource;
+          downloadLink.download = fileName;
+          downloadLink.click();
+          return;
+        }
+      } catch (err) {
+        console.error("Error fetching ClearVin PDF, falling back to backup:", err);
+      } finally {
+        setIsDownloadingPdf(false);
+      }
+    }
+    await handleGenerateBackupPDF();
+  };
+
   // If showing full ClearVin HTML report
   if (fullReportHtml) {
     return (
@@ -418,19 +412,46 @@ const VinResultModal = ({
               </div>
               <div>
                 <p className="text-sm font-semibold text-foreground">
-                  Full Vehicle History Report
+                  {t("vinResultModal.fullReportTitle", "Full Vehicle History Report")}
                 </p>
                 <p className="text-xs text-muted-foreground">{vin}</p>
               </div>
             </div>
             <div className="flex items-center gap-2">
               <Button
+                onClick={handleDownloadPDF}
+                disabled={isDownloadingPdf}
+                variant="outline"
+                size="sm"
+                className="rounded-lg shadow-sm gap-2 hidden sm:flex"
+              >
+                {isDownloadingPdf ? (
+                  <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
+                ) : (
+                  <Download className="w-4 h-4 text-muted-foreground" />
+                )}
+                <span>{isDownloadingPdf ? t("vinResultModal.loading", "Loading...") : t("vinResultModal.downloadPdf", "Download PDF")}</span>
+              </Button>
+              <Button
+                onClick={handleDownloadPDF}
+                disabled={isDownloadingPdf}
+                variant="outline"
+                size="icon"
+                className="rounded-lg shadow-sm sm:hidden flex"
+              >
+                {isDownloadingPdf ? (
+                  <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
+                ) : (
+                  <Download className="w-4 h-4 text-muted-foreground" />
+                )}
+              </Button>
+              <Button
                 onClick={() => setFullReportHtml(null)}
                 variant="outline"
                 size="sm"
                 className="rounded-lg shadow-sm"
               >
-                Back to Summary
+                {t("vinResultModal.backToSummary", "Back to Summary")}
               </Button>
               <DialogClose asChild>
                 <Button
@@ -443,12 +464,12 @@ const VinResultModal = ({
               </DialogClose>
             </div>
           </div>
-          <div className="flex-1 overflow-auto bg-white rounded-b-2xl">
+          <div className="flex-1 overflow-hidden bg-white rounded-b-2xl">
             <iframe
               srcDoc={fullReportHtml}
-              className="w-full min-h-[80vh] border-none"
+              className="w-full h-[82vh] border-none"
               title="ClearVin Full Report"
-              sandbox="allow-same-origin"
+              sandbox="allow-same-origin allow-scripts allow-popups allow-popups-to-escape-sandbox allow-downloads allow-modals allow-forms"
             />
           </div>
         </DialogContent>
@@ -464,7 +485,7 @@ const VinResultModal = ({
           <div className="flex items-start justify-between gap-4">
             <div className="space-y-1.5">
               <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Vehicle Intelligence Report
+                {t("vinResultModal.reportTitle")}
               </p>
               {decodedInfo ? (
                 <>
@@ -479,7 +500,7 @@ const VinResultModal = ({
                 </>
               ) : (
                 <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-none">
-                  VIN Decoded
+                  {t("vinResultModal.vinDecoded")}
                 </h2>
               )}
               <div className="inline-block mt-2">
@@ -494,20 +515,30 @@ const VinResultModal = ({
             <div className="flex items-center gap-2 flex-shrink-0">
               <Button
                 onClick={handleDownloadPDF}
+                disabled={isDownloadingPdf}
                 variant="outline"
                 size="sm"
                 className="rounded-lg shadow-sm gap-2 hidden sm:flex"
               >
-                <Download className="w-4 h-4 text-muted-foreground" />
-                <span>Download PDF</span>
+                {isDownloadingPdf ? (
+                  <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
+                ) : (
+                  <Download className="w-4 h-4 text-muted-foreground" />
+                )}
+                <span>{isDownloadingPdf ? t("vinResultModal.loading", "Loading...") : t("vinResultModal.downloadPdf", "Download PDF")}</span>
               </Button>
               <Button
                 onClick={handleDownloadPDF}
+                disabled={isDownloadingPdf}
                 variant="outline"
                 size="icon"
                 className="rounded-lg shadow-sm sm:hidden flex"
               >
-                <Download className="w-4 h-4 text-muted-foreground" />
+                {isDownloadingPdf ? (
+                  <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
+                ) : (
+                  <Download className="w-4 h-4 text-muted-foreground" />
+                )}
               </Button>
               <DialogClose asChild>
                 <Button
@@ -530,10 +561,10 @@ const VinResultModal = ({
                 </div>
                 <div>
                   <p className="text-sm font-semibold text-amber-900 dark:text-amber-300">
-                    Sign In Required
+                    {t("vinResultModal.errors.signInRequired")}
                   </p>
                   <p className="text-xs text-amber-700/80 dark:text-amber-400/80">
-                    You must be logged in to purchase a full history report.
+                    {t("vinResultModal.errors.signInRequiredSub")}
                   </p>
                 </div>
               </div>
@@ -544,7 +575,7 @@ const VinResultModal = ({
                 }}
                 className="rounded-lg shadow-sm whitespace-nowrap"
               >
-                Sign In / Sign Up
+                {t("vinResultModal.errors.signInUpBtn")}
               </Button>
             </div>
           )}
@@ -557,18 +588,18 @@ const VinResultModal = ({
                 </div>
                 <div>
                   <p className="text-sm font-semibold text-foreground">
-                    Insufficient Credits
+                    {t("vinResultModal.errors.insufficientCredits")}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    You need at least 1 credit to generate a full report.
+                    {t("vinResultModal.errors.insufficientCreditsSub")}
                   </p>
                 </div>
               </div>
               <Button
-                onClick={() => { onClose(); router.push("/checkout"); }}
+                onClick={() => { onClose(); router.push(`/checkout?plan=Single+Report&vin=${encodeURIComponent(vin)}`); }}
                 className="rounded-lg shadow-sm whitespace-nowrap"
               >
-                Buy Credits
+                {t("vinResultModal.errors.buyCreditsBtn")}
               </Button>
             </div>
           )}
@@ -580,11 +611,10 @@ const VinResultModal = ({
               </div>
               <div>
                 <p className="text-sm font-semibold text-foreground">
-                  Failed to Fetch Report
+                  {t("vinResultModal.errors.apiError")}
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  There was an issue processing your request with ClearVin.
-                  Please try again later.
+                  {t("vinResultModal.errors.apiErrorSub")}
                 </p>
               </div>
             </div>
@@ -599,10 +629,10 @@ const VinResultModal = ({
                 </div>
                 <div>
                   <p className="text-sm font-bold text-foreground">
-                    Get Full History Report
+                    {t("vinResultModal.getFullReport")}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    Accidents, title records, ownership & more (Cost: 1 Credit)
+                    {t("vinResultModal.getFullReportSub")}
                   </p>
                 </div>
               </div>
@@ -614,11 +644,11 @@ const VinResultModal = ({
                 {isLoadingFullReport ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    Loading...
+                    {t("vinResultModal.loading")}
                   </>
                 ) : (
                   <>
-                    Get Report <ArrowRight className="w-4 h-4" />
+                    {t("vinResultModal.getReportBtn")} <ArrowRight className="w-4 h-4" />
                   </>
                 )}
               </Button>
@@ -632,7 +662,7 @@ const VinResultModal = ({
             {decodedInfo && (
               <div className="bg-card border border-border shadow-sm rounded-2xl p-5 sm:p-6 mt-2">
                 <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-4">
-                  Vehicle Specifications
+                  {t("vinResultModal.specs")}
                 </p>
 
                 <div className="flex flex-col sm:flex-row gap-6">
@@ -653,7 +683,7 @@ const VinResultModal = ({
                       {clearVinPreview.imagesAmount > 0 && (
                         <p className="text-xs font-medium text-muted-foreground mt-3 text-center flex items-center justify-center gap-1.5 bg-muted/50 py-1.5 rounded-lg border border-border/50">
                           <ImageIcon className="w-3.5 h-3.5 text-muted-foreground/80" />
-                          {clearVinPreview.imagesAmount} photos available
+                          {t("vinResultModal.photosAvailable", { count: clearVinPreview.imagesAmount })}
                         </p>
                       )}
                     </div>
@@ -662,19 +692,22 @@ const VinResultModal = ({
                   {/* Spec Grid */}
                   <div className="flex-1 bg-muted/20 border border-border rounded-xl divide-y divide-border/50">
                     {[
-                      { label: "Make", value: decodedInfo.make },
-                      { label: "Model", value: decodedInfo.model },
-                      { label: "Year", value: decodedInfo.year },
-                      { label: "Trim", value: decodedInfo.trim },
+                      { key: "make", label: "Make", value: decodedInfo.make },
+                      { key: "model", label: "Model", value: decodedInfo.model },
+                      { key: "year", label: "Year", value: decodedInfo.year },
+                      { key: "trim", label: "Trim", value: decodedInfo.trim },
                       {
+                        key: "engine",
                         label: "Engine",
                         value: decodedInfo.engine || decodedInfo.engineType,
                       },
                       {
+                        key: "style",
                         label: "Body Style",
                         value: decodedInfo.style || decodedInfo.bodyStyle,
                       },
                       {
+                        key: "madeIn",
                         label: "Made In",
                         value: decodedInfo.madeIn || decodedInfo.country,
                       },
@@ -682,7 +715,7 @@ const VinResultModal = ({
                       .filter((item) => item.value && item.value !== "N/A")
                       .map((item, i, arr) => (
                         <div
-                          key={item.label}
+                          key={item.key}
                           className={cn(
                             "flex items-start justify-between p-3.5 hover:bg-muted/40 transition-colors",
                             i === 0 && "rounded-t-xl",
@@ -690,7 +723,7 @@ const VinResultModal = ({
                           )}
                         >
                           <p className="text-sm text-muted-foreground flex-shrink-0 w-[40%] font-medium">
-                            {item.label}
+                            {t(`compareResults.labels.${item.key}`, item.label)}
                           </p>
                           <p className="font-semibold text-foreground text-sm text-right flex-1">
                             {item.value}
@@ -709,7 +742,7 @@ const VinResultModal = ({
                         <div className="flex items-center gap-2 mb-1">
                           <DollarSign className="w-3.5 h-3.5 text-muted-foreground" />
                           <p className="text-[9px] font-mono uppercase tracking-[0.2em] text-muted-foreground">
-                            MSRP
+                            {t("vinResultModal.msrp")}
                           </p>
                         </div>
                         <p className="text-lg font-black tracking-tight">
@@ -722,7 +755,7 @@ const VinResultModal = ({
                         <div className="flex items-center gap-2 mb-1">
                           <DollarSign className="w-3.5 h-3.5 text-muted-foreground" />
                           <p className="text-[9px] font-mono uppercase tracking-[0.2em] text-muted-foreground">
-                            Invoice
+                            {t("vinResultModal.invoice")}
                           </p>
                         </div>
                         <p className="text-lg font-black tracking-tight">
@@ -742,13 +775,10 @@ const VinResultModal = ({
                       </div>
                       <div>
                         <p className="text-base font-bold text-destructive">
-                          {clearVinPreview.auctionHistoryRecords} Auction Record
-                          {clearVinPreview.auctionHistoryRecords > 1 ? "s" : ""}{" "}
-                          Found
+                          {t("vinResultModal.auctionRecord", { count: clearVinPreview.auctionHistoryRecords })}
                         </p>
                         <p className="text-sm text-destructive/80 mt-0.5">
-                          This vehicle has appeared in salvage or insurance
-                          auction records. Get the full report to see details.
+                          {t("vinResultModal.auctionRecordDesc")}
                         </p>
                       </div>
                     </div>
@@ -756,71 +786,27 @@ const VinResultModal = ({
               </div>
             )}
 
-            {/* NHTSA Vehicle Spec Categories */}
-            {categoryOrder.map((categoryKey) => {
-              const categoryResults = groupedResults[categoryKey];
-              if (!categoryResults?.length) return null;
-              const config = categoryConfig[categoryKey];
-
-              return (
-                <div
-                  key={categoryKey}
-                  className="bg-card border border-border shadow-sm rounded-2xl p-5 sm:p-6"
-                >
-                  <div className="flex items-center gap-3 mb-5">
-                    <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                      {config.label}
-                    </p>
-                    <Badge
-                      variant="secondary"
-                      className="rounded-full text-[10px] h-5 px-1.5"
-                    >
-                      {categoryResults.length}
-                    </Badge>
-                  </div>
-
-                  <div className="border border-border/80 bg-muted/10 rounded-xl divide-y divide-border/50">
-                    {categoryResults.map((result, index, arr) => (
-                      <div
-                        key={`${result.VariableId}-${index}`}
-                        className={cn(
-                          "flex flex-col sm:flex-row sm:items-start justify-between p-3.5 hover:bg-muted/40 transition-colors gap-1 sm:gap-4",
-                          index === 0 && "rounded-t-xl",
-                          index === arr.length - 1 && "rounded-b-xl",
-                        )}
-                      >
-                        <p className="text-sm text-muted-foreground flex-shrink-0 sm:w-[45%] font-medium">
-                          {result.Variable}
-                        </p>
-                        <p className="font-semibold text-foreground text-sm sm:text-right flex-1 break-words">
-                          {result.Value}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              );
-            })}
+            {/* NHTSA Vehicle Spec Categories removed */}
 
             {/* Safety Recalls (Moved to Bottom) */}
             <div className="bg-card border border-border shadow-sm rounded-2xl p-5 sm:p-6">
               <div className="flex items-center justify-between mb-5">
                 <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Safety Recalls
+                  {t("vinResultModal.safetyRecalls")}
                 </p>
                 {recalls.length > 0 ? (
                   <Badge
                     variant="destructive"
                     className="rounded-full px-2.5 font-semibold text-xs border border-destructive/20 shadow-sm"
                   >
-                    {recalls.length} RECORD{recalls.length > 1 ? "S" : ""} FOUND
+                    {t("vinResultModal.recordsFound", { count: recalls.length })}
                   </Badge>
                 ) : (
                   <Badge
                     variant="secondary"
                     className="rounded-full px-2.5 font-semibold text-xs border-border bg-muted/60 text-muted-foreground"
                   >
-                    CLEAR
+                    {t("vinResultModal.clear")}
                   </Badge>
                 )}
               </div>
@@ -842,17 +828,16 @@ const VinResultModal = ({
                   </div>
                   <div>
                     <p className="font-bold text-sm text-foreground">
-                      No recalls on record
+                      {t("vinResultModal.noRecalls")}
                     </p>
                     <p className="text-sm text-muted-foreground mt-1 leading-relaxed">
-                      Based on NHTSA data for this vehicle. Always check with
-                      the manufacturer for the most up-to-date information.
+                      {t("vinResultModal.noRecallsDesc")}
                     </p>
                   </div>
                 </div>
               )}
               <p className="text-[11px] text-muted-foreground mt-4 text-center">
-                Data sources: ClearVin API / NHTSA Database
+                {t("vinResultModal.sources")}
               </p>
             </div>
           </div>
@@ -861,7 +846,7 @@ const VinResultModal = ({
         {/* Bottom CTA */}
         <div className="border-t border-border bg-muted/30 p-5 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
           <p className="text-sm text-foreground font-semibold text-center sm:text-left">
-            Need full accident & title history?
+            {t("vinResultModal.needFullHistory")}
           </p>
           <Button
             onClick={handleGetFullReport}
@@ -871,11 +856,11 @@ const VinResultModal = ({
             {isLoadingFullReport ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" />
-                Loading...
+                {t("vinResultModal.loading")}
               </>
             ) : (
               <>
-                Get Full Report <ArrowRight className="w-4 h-4" />
+                {t("vinResultModal.getFullReportBtn")} <ArrowRight className="w-4 h-4" />
               </>
             )}
           </Button>

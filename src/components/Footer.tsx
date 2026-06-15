@@ -3,8 +3,10 @@
 import { useScrollAnimation } from "@/hooks/useScrollAnimation";
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
+import { useTranslation } from "react-i18next";
 
 const Footer = () => {
+  const { t } = useTranslation();
   const currentYear = new Date().getFullYear();
   const { ref, isVisible } = useScrollAnimation();
   const router = useRouter();
@@ -28,26 +30,26 @@ const Footer = () => {
 
   const footerColumns = [
     {
-      title: "Product",
+      title: t("footer.sections.product"),
       links: [
-        { label: "Features", href: "#features" },
-        { label: "Pricing", href: "#pricing" },
-        { label: "How it Works", href: "#how-it-works" },
-        { label: "FAQ", href: "#faq" },
+        { label: t("footer.links.features"), href: "#features" },
+        { label: t("footer.links.pricing"), href: "#pricing" },
+        { label: t("footer.links.howitworks"), href: "#how-it-works" },
+        { label: t("footer.links.faq"), href: "#faq" },
       ],
     },
     {
-      title: "Company",
+      title: t("footer.sections.company"),
       links: [
-        { label: "About Us", href: "/about" },
-        { label: "Contact", href: "/contact" },
+        { label: t("footer.links.aboutus"), href: "/about" },
+        { label: t("footer.links.contact"), href: "/contact" },
       ],
     },
     {
-      title: "Legal",
+      title: t("footer.sections.legal"),
       links: [
-        { label: "Privacy Policy", href: "/privacy" },
-        { label: "Terms of Service", href: "/terms" },
+        { label: t("footer.links.privacypolicy"), href: "/privacy" },
+        { label: t("footer.links.termsofservice"), href: "/terms" },
       ],
     },
   ];
@@ -71,7 +73,7 @@ const Footer = () => {
               />
             </Link>
             <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed max-w-xs">
-              Your trusted partner for vehicle history reports. We help you make informed decisions when buying used cars.
+              {t("footer.description")}
             </p>
           </div>
 
@@ -108,10 +110,10 @@ const Footer = () => {
 
         <div className="pt-6 sm:pt-8 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4">
           <p className="text-muted-foreground text-[10px] sm:text-xs">
-            © {currentYear} CarDoxa. All rights reserved.
+            © {currentYear} CarDoxa. {t("footer.allRightsReserved")}
           </p>
           <p className="text-muted-foreground text-[10px] sm:text-xs">
-            Made with care for car buyers everywhere
+            {t("footer.madeWithCare")}
           </p>
         </div>
       </div>

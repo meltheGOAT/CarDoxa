@@ -1,7 +1,12 @@
+"use client";
+
 import React from "react";
 import CompareTool from "@/components/CompareTool";
+import { useTranslation } from "react-i18next";
 
 export default function ComparePage() {
+  const { t } = useTranslation();
+
   return (
     <div className="min-h-screen bg-background relative overflow-hidden">
       {/* Background grid lines */}
@@ -15,18 +20,17 @@ export default function ComparePage() {
         {/* Page Header */}
         <div className="max-w-3xl mx-auto text-center mb-10 sm:mb-14">
           <div className="text-[10px] font-mono font-bold text-muted-foreground uppercase tracking-[0.3em] mb-4">
-            CarDoxa Compare
+            {t("compare.title")}
           </div>
           <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black uppercase tracking-tighter leading-[0.9] mb-4">
-            VIN
+            {t("compare.vin")}
             <br />
             <span className="text-muted-foreground italic font-light">
-              Battle.
+              {t("compare.battle")}
             </span>
           </h1>
           <p className="text-sm sm:text-base text-muted-foreground max-w-md mx-auto leading-relaxed">
-            Compare two vehicles side by side. Specs, safety, history —
-            everything you need to make the right choice.
+            {t("compare.subtitle")}
           </p>
         </div>
 

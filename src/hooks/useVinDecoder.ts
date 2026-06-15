@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { analytics, AnalyticsEvents } from "@/lib/analytics";
+import { useTranslation } from "react-i18next";
 
 export interface VinResult {
   Variable: string;
@@ -89,6 +90,7 @@ const getManufacturingRegion = (vin: string): string | null => {
 };
 
 export const useVinDecoder = () => {
+  const { t } = useTranslation();
   const [vin, setVin] = useState("");
   const [isDecoding, setIsDecoding] = useState(false);
   const [decodedInfo, setDecodedInfo] = useState<DecodedInfo | null>(null);
@@ -134,7 +136,7 @@ export const useVinDecoder = () => {
     // VIN format: 17 alphanumeric characters, excluding I, O, Q (ISO 3779)
     const VIN_REGEX = /^[A-HJ-NPR-Z0-9]{17}$/;
     if (!VIN_REGEX.test(vin)) {
-      setError("VIN must be exactly 17 valid characters (A-Z, 0-9, excluding I, O, Q).");
+      setError(t("vinSearch.errors.invalidFormat"));
       return;
     }
 
@@ -149,24 +151,15 @@ export const useVinDecoder = () => {
     setReportHtml(null);
 
     try {
-      // Fetch ClearVin Preview + NHTSA specs + Auction checks in parallel
+      // Fetch ClearVin Preview + Auction checks in parallel
       // No login or credit check needed — preview is free!
-      const [clearVinResponse, decodeResponse, auctionData] = await Promise.all([
+      const [clearVinResponse, auctionData] = await Promise.all([
         supabase.functions.invoke("clearvin", {
           body: { vin, action: "preview" }
         }),
-        fetch(`https://vpic.nhtsa.dot.gov/api/vehicles/decodevin/${vin}?format=json`),
         checkAuctionListings(vin)
       ]);
 
-      // Process NHTSA decode (supplementary specs)
-      let nhtsaResults: VinResult[] = [];
-      if (decodeResponse.ok) {
-        const nhtsaData = await decodeResponse.json();
-        nhtsaResults = nhtsaData.Results || [];
-      }
-
-      setAllResults(nhtsaResults);
       setAuctionResults(auctionData);
 
       // Process ClearVin Preview response
@@ -205,42 +198,13 @@ export const useVinDecoder = () => {
         setIsModalOpen(true);
         analytics.trackEvent(AnalyticsEvents.VIN_DECODE_SUCCESS, { vin, source: "clearvin", make: decodedData.make, model: decodedData.model });
       } else {
-        // ClearVin failed — fall back to NHTSA data
-        console.warn("ClearVin preview failed, falling back to NHTSA:", cvData);
-        
-        const getValue = (variableId: number): string => {
-          const item = nhtsaResults.find((r: VinResult) => r.VariableId === variableId);
-          return item?.Value || "N/A";
-        };
-
-        const decodedData: DecodedInfo = {
-          make: getValue(26),
-          model: getValue(28),
-          year: getValue(29),
-          trim: "N/A",
-          engine: `${getValue(13)} ${getValue(71)}`.trim() || getValue(24),
-          style: getValue(5),
-          madeIn: getValue(10),
-          msrp: "N/A",
-          invoice: "N/A",
-          country: getValue(10),
-          manufacturer: getValue(27),
-          vehicleType: getValue(39),
-          engineType: `${getValue(13)} ${getValue(71)}`.trim() || getValue(24),
-          bodyStyle: getValue(5),
-        };
-
-        if (decodedData.make === "N/A" && decodedData.model === "N/A") {
-          setError("Could not decode this VIN. Please check and try again.");
-        } else {
-          setDecodedInfo(decodedData);
-          setIsModalOpen(true);
-          analytics.trackEvent(AnalyticsEvents.VIN_DECODE_SUCCESS, { vin, source: "nhtsa", make: decodedData.make, model: decodedData.model });
-        }
+        // ClearVin failed — do not fall back to NHTSA
+        console.warn("ClearVin preview failed:", cvData);
+        setError(t("vinSearch.errors.cannotDecode"));
       }
     } catch (err) {
       console.error("VIN decode error:", err);
-      setError("Failed to decode VIN. Please try again.");
+      setError(t("vinSearch.errors.failed"));
       analytics.trackEvent(AnalyticsEvents.VIN_DECODE_ERROR, { vin });
     } finally {
       setIsDecoding(false);
@@ -256,13 +220,13 @@ export const useVinDecoder = () => {
    * 4. Saves the report to the user's account
    * 5. Refunds credits if the API call fails
    */
-  const fetchFullReport = async (vinNumber: string): Promise<{ html: string | null; error: string | null }> => {
-    analytics.trackEvent(AnalyticsEvents.FULL_REPORT_REQUESTED, { vin: vinNumber });
+  const fetchFullReport = async (vinNumber: string, format: "html" | "pdf" = "html"): Promise<{ html: string | null; pdf?: string | null; error: string | null }> => {
+    analytics.trackEvent(AnalyticsEvents.FULL_REPORT_REQUESTED, { vin: vinNumber, format });
     try {
       const { data, error: fnError } = await supabase.functions.invoke("fetch-report", {
         body: {
           vin: vinNumber,
-          format: "html",
+          format: format,
           make: decodedInfo?.make,
           model: decodedInfo?.model,
           year: decodedInfo?.year,
@@ -276,6 +240,17 @@ export const useVinDecoder = () => {
 
       if (fnError) {
         console.error("fetch-report invocation error:", fnError);
+        try {
+          const status = (fnError as any).status || (fnError as any).context?.status;
+          if (status === 402) {
+            return { html: null, error: "no_credits" };
+          }
+          if (status === 401) {
+            return { html: null, error: "login_required" };
+          }
+        } catch (e) {
+          console.error("Error parsing HTTP status from function error:", e);
+        }
         return { html: null, error: "api_error" };
       }
 
@@ -283,10 +258,15 @@ export const useVinDecoder = () => {
         return { html: null, error: data.error };
       }
 
-      if (data?.status === "ok" && data?.html) {
-        setReportHtml(data.html);
-        analytics.trackEvent(AnalyticsEvents.FULL_REPORT_SUCCESS, { vin: vinNumber });
-        return { html: data.html, error: null };
+      if (data?.status === "ok") {
+        if (format === "pdf" && data.pdf) {
+          return { html: null, pdf: data.pdf, error: null };
+        }
+        if (format === "html" && data.html) {
+          setReportHtml(data.html);
+          analytics.trackEvent(AnalyticsEvents.FULL_REPORT_SUCCESS, { vin: vinNumber });
+          return { html: data.html, error: null };
+        }
       }
 
       return { html: null, error: "api_error" };

@@ -7,8 +7,10 @@ import { pricingPlans, PricingPlan } from "@/data/pricingPlans";
 import PricingCard from "@/components/PricingCard";
 import AuthModal from "@/components/AuthModal";
 import { useScrollAnimation } from "@/hooks/useScrollAnimation";
+import { useTranslation } from "react-i18next";
 
 const PricingSection = () => {
+  const { t } = useTranslation();
   const { user, loading } = useAuth();
   const router = useRouter();
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
@@ -43,17 +45,17 @@ const PricingSection = () => {
         >
           <div>
             <span className="text-[11px] font-semibold tracking-widest uppercase text-muted-foreground">
-              Pricing
+              {t("pricing.title")}
             </span>
             <h2 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-black text-foreground leading-[0.95] tracking-tighter mt-3 sm:mt-4">
-              Transparent.
+              {t("pricing.headingMain")}
               <br />
-              <span className="text-muted-foreground italic font-light">No surprises.</span>
+              <span className="text-muted-foreground italic font-light">{t("pricing.headingItalic")}</span>
             </h2>
           </div>
           <div className="flex items-end">
             <p className="text-sm sm:text-base text-muted-foreground max-w-md leading-relaxed">
-              Choose the plan that fits your needs. Every plan comes with our accuracy guarantee.
+              {t("pricing.subtext")}
             </p>
           </div>
         </div>
@@ -74,7 +76,7 @@ const PricingSection = () => {
         </div>
 
         <p className="text-center text-[11px] sm:text-xs text-muted-foreground mt-8 sm:mt-12">
-          All payments are secure and encrypted. 30-day money-back guarantee.
+          {t("pricing.secureFooter")}
         </p>
       </div>
 

@@ -5,6 +5,8 @@ import { Input } from "@/components/ui/input";
 import { Loader2, Swords } from "lucide-react";
 import { cn } from "@/lib/utils";
 
+import { useTranslation } from "react-i18next";
+
 interface CompareSearchCardProps {
   className?: string;
   vin1: string;
@@ -26,6 +28,7 @@ const CompareSearchCard = ({
   isComparing,
   error,
 }: CompareSearchCardProps) => {
+  const { t } = useTranslation();
   const bothValid = vin1.length === 17 && vin2.length === 17;
 
   return (
@@ -38,7 +41,7 @@ const CompareSearchCard = ({
         <div className="absolute bottom-0 right-0 w-4 h-4 border-b-2 border-r-2 border-foreground" />
 
         <div className="text-xs font-semibold tracking-widest uppercase text-muted-foreground mb-6">
-          VIN Battle — Compare Two Vehicles
+          {t("compareSearch.title")}
         </div>
 
         {/* Two VIN Inputs */}
@@ -46,12 +49,12 @@ const CompareSearchCard = ({
           {/* VIN 1 */}
           <div className="space-y-2">
             <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest block">
-              Vehicle A
+              {t("compareSearch.vehicleA")}
             </label>
             <Input
               id="compare-vin1-input"
               type="text"
-              placeholder="Enter 17-character VIN"
+              placeholder={t("compareSearch.placeholder")}
               value={vin1}
               onChange={(e) => onVin1Change(e.target.value.toUpperCase().slice(0, 17))}
               className="h-12 sm:h-14 font-mono text-sm sm:text-base tracking-[0.15em] sm:tracking-[0.2em] uppercase bg-background border-border text-center focus-visible:ring-foreground"
@@ -59,7 +62,7 @@ const CompareSearchCard = ({
               aria-label="Vehicle A VIN number"
             />
             <div className="flex justify-between text-[10px] text-muted-foreground px-1">
-              <span className="font-mono opacity-60">CAR A</span>
+              <span className="font-mono opacity-60">{t("compareSearch.carA")}</span>
               <span className="font-mono">{vin1.length}/17</span>
             </div>
           </div>
@@ -84,12 +87,12 @@ const CompareSearchCard = ({
           {/* VIN 2 */}
           <div className="space-y-2">
             <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest block">
-              Vehicle B
+              {t("compareSearch.vehicleB")}
             </label>
             <Input
               id="compare-vin2-input"
               type="text"
-              placeholder="Enter 17-character VIN"
+              placeholder={t("compareSearch.placeholder")}
               value={vin2}
               onChange={(e) => onVin2Change(e.target.value.toUpperCase().slice(0, 17))}
               className="h-12 sm:h-14 font-mono text-sm sm:text-base tracking-[0.15em] sm:tracking-[0.2em] uppercase bg-background border-border text-center focus-visible:ring-foreground"
@@ -97,7 +100,7 @@ const CompareSearchCard = ({
               aria-label="Vehicle B VIN number"
             />
             <div className="flex justify-between text-[10px] text-muted-foreground px-1">
-              <span className="font-mono opacity-60">CAR B</span>
+              <span className="font-mono opacity-60">{t("compareSearch.carB")}</span>
               <span className="font-mono">{vin2.length}/17</span>
             </div>
           </div>
@@ -122,12 +125,12 @@ const CompareSearchCard = ({
             {isComparing ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" />
-                Scanning Both Vehicles
+                {t("compareSearch.scanning")}
               </>
             ) : (
               <>
                 <Swords className="w-4 h-4" />
-                Compare Vehicles
+                {t("compareSearch.compareBtn")}
               </>
             )}
           </Button>
@@ -135,8 +138,7 @@ const CompareSearchCard = ({
 
         <div className="mt-6 sm:mt-8 pt-4 sm:pt-6 border-t border-border">
           <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed text-center">
-            Enter two VINs to see a side-by-side comparison of vehicle specs, history, and safety data.
-            Free preview uses NHTSA data. Full comparison unlocks detailed ClearVin reports.
+            {t("compareSearch.description")}
           </p>
         </div>
       </div>

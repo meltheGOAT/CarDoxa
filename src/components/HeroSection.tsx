@@ -4,14 +4,21 @@ import { Button } from "@/components/ui/button";
 import { Search, Loader2, ArrowRight } from "lucide-react";
 import VinSearchCard from "./VinSearchCard";
 import { useScrollAnimation } from "@/hooks/useScrollAnimation";
+import { useTranslation } from "react-i18next";
 
 const HeroSection = () => {
+  const { t } = useTranslation();
   const { ref: leftRef, isVisible: leftVisible } = useScrollAnimation({
     threshold: 0.2,
   });
   const { ref: rightRef, isVisible: rightVisible } = useScrollAnimation({
     threshold: 0.2,
   });
+
+  const stats = t("hero.stats", { returnObjects: true }) as Array<{
+    value: string;
+    label: string;
+  }>;
 
   return (
     <section className="min-h-screen flex items-center px-4 sm:px-6 bg-background relative overflow-hidden pt-20 md:pt-24 lg:pt-0">
@@ -43,28 +50,22 @@ const HeroSection = () => {
             }`}
           >
             <h1 className="text-5xl sm:text-6xl md:text-7xl lg:text-8xl font-black text-foreground leading-[0.9] tracking-tighter mb-3 sm:mb-4">
-              Don't
+              {t("hero.titlePart1")}
               <br />
-              buy
+              {t("hero.titlePart2")}
               <br />
               <span className="text-muted-foreground italic font-light">
-                blind.
+                {t("hero.titleItalic")}
               </span>
             </h1>
 
             <p className="text-sm sm:text-base text-muted-foreground max-w-md leading-relaxed mb-4 sm:mb-6">
-              Too many car buyers in Nigeria unknowingly purchase accidented,
-              tampered, or rolled-back vehicles. CarDoxa helps you uncover
-              hidden history before you pay.
+              {t("hero.description")}
             </p>
 
             {/* Stats row */}
             <div className="flex flex-wrap gap-2 sm:gap-3 mt-4">
-              {[
-                { value: "US & CA", label: "Vehicle Data" },
-                { value: "Official", label: "Auction Records" },
-                // { value: "Instant", label: "Report Delivery" },
-              ].map((stat, i) => (
+              {Array.isArray(stats) && stats.map((stat, i) => (
                 <div
                   key={stat.label}
                   className={`transition-all duration-500 ease-out flex items-center gap-2 px-3 sm:px-4 py-1.5 sm:py-2 bg-foreground/5 border border-border/50 rounded-full ${

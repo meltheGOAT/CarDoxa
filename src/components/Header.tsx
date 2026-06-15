@@ -9,8 +9,10 @@ import Link from "next/link";
 import { useAuth } from "@/hooks/useAuth";
 import AuthModal from "@/components/AuthModal";
 import ProfileDropdown from "@/components/ProfileDropdown";
+import { useTranslation } from "react-i18next";
 
 const Header = () => {
+  const { t } = useTranslation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authDefaultTab, setAuthDefaultTab] = useState<"login" | "signup">(
@@ -42,6 +44,7 @@ const Header = () => {
   const handleNavClick = (href: string) => {
     setMobileMenuOpen(false);
 
+  
     if (href.startsWith("#")) {
       // Hash link — if we're already on the homepage, just scroll
       if (pathname === "/") {
@@ -64,11 +67,11 @@ const Header = () => {
   };
 
   const navLinks = [
-    { label: "Compare", href: "/compare" },
-    { label: "About", href: "/about" },
-    { label: "How it Works", href: "#how-it-works" },
-    { label: "Pricing", href: "#pricing" },
-    { label: "Contact", href: "/contact" },
+    { label: t("header.nav.compare"), href: "/compare" },
+    { label: t("header.nav.about"), href: "/about" },
+    { label: t("header.nav.howitworks"), href: "#how-it-works" },
+    { label: t("header.nav.pricing"), href: "#pricing" },
+    { label: t("header.nav.contact"), href: "/contact" },
   ];
 
   return (
@@ -116,10 +119,10 @@ const Header = () => {
                     size="sm"
                     onClick={() => openAuth("login")}
                   >
-                    Login
+                    {t("header.login")}
                   </Button>
                   <Button size="sm" onClick={() => openAuth("signup")}>
-                    Sign Up
+                    {t("header.signup")}
                   </Button>
                 </>
               ))}
@@ -213,7 +216,7 @@ const Header = () => {
                           {profile?.full_name || user.email}
                         </p>
                         <p className="text-[10px] text-muted-foreground font-mono">
-                          {profile?.remaining_checks ?? 0} checks remaining
+                          {t("header.checksRemaining", { count: profile?.remaining_checks ?? 0 })}
                         </p>
                       </div>
                     </div>
@@ -226,7 +229,7 @@ const Header = () => {
                       }}
                       className="text-xs uppercase tracking-wider"
                     >
-                      Sign Out
+                      {t("header.signout")}
                     </Button>
                   </div>
 
@@ -242,7 +245,7 @@ const Header = () => {
                       }}
                     >
                       <FileText className="w-3 h-3 mr-2" />
-                      My Reports
+                      {t("header.myReports")}
                     </Button>
                     <Button
                       variant="outline"
@@ -254,7 +257,7 @@ const Header = () => {
                       }}
                     >
                       <Settings className="w-3 h-3 mr-2" />
-                      Settings
+                      {t("header.settings")}
                     </Button>
                   </div>
                 </div>
@@ -265,13 +268,13 @@ const Header = () => {
                     className="flex-1 h-12 text-xs font-semibold tracking-widest uppercase"
                     onClick={() => openAuth("login")}
                   >
-                    Login
+                    {t("header.login")}
                   </Button>
                   <Button
                     className="flex-1 h-12 text-xs font-semibold tracking-widest uppercase"
                     onClick={() => openAuth("signup")}
                   >
-                    Sign Up
+                    {t("header.signup")}
                     <ArrowRight className="w-3 h-3 ml-2" />
                   </Button>
                 </div>

@@ -6,6 +6,7 @@ import CompareSearchCard from "@/components/CompareSearchCard";
 import CompareResults from "@/components/CompareResults";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { useTranslation } from "react-i18next";
 
 interface VinResult {
   Variable: string;
@@ -48,58 +49,44 @@ const getValue = (results: VinResult[], variableId: number): string => {
   return item?.Value || "N/A";
 };
 
-const decodeFromNHTSA = async (
+const decodeFromClearVin = async (
   vin: string
 ): Promise<DecodedCar> => {
-  // Fetch NHTSA decode + recalls in parallel
-  const [decodeRes, recallsRes] = await Promise.all([
-    fetch(
-      `https://vpic.nhtsa.dot.gov/api/vehicles/decodevin/${vin}?format=json`
-    ),
-    fetch(
-      `https://api.nhtsa.gov/recalls/recallsByVehicle?make=&model=&modelYear=&vin=${vin}`
-    ).catch(() => null),
-  ]);
+  const { data: cvData, error: cvError } = await supabase.functions.invoke("clearvin", {
+    body: { vin, action: "preview" }
+  });
 
-  let results: VinResult[] = [];
-  if (decodeRes.ok) {
-    const data = await decodeRes.json();
-    results = data.Results || [];
+  if (cvError || cvData?.status !== "ok" || !cvData?.result) {
+    throw new Error("Failed to decode VIN with ClearVin API");
   }
 
-  let recallCount = 0;
-  if (recallsRes && recallsRes.ok) {
-    try {
-      const recallData = await recallsRes.json();
-      recallCount = recallData.results?.length || 0;
-    } catch {
-      recallCount = 0;
-    }
-  }
+  const preview = cvData.result;
+  const spec = preview.vinSpec;
 
   return {
     vin,
-    make: getValue(results, 26),
-    model: getValue(results, 28),
-    year: getValue(results, 29),
-    trim: getValue(results, 38),
-    engine: `${getValue(results, 13)} ${getValue(results, 71)}`.trim() || getValue(results, 24),
-    style: getValue(results, 5),
-    madeIn: getValue(results, 10),
-    manufacturer: getValue(results, 27),
-    vehicleType: getValue(results, 39),
-    driveType: getValue(results, 15),
-    transmission: getValue(results, 37),
-    fuelType: getValue(results, 24),
-    cylinders: getValue(results, 9),
-    displacement: getValue(results, 11),
-    horsepower: getValue(results, 71),
-    doors: getValue(results, 14),
-    recallCount,
+    make: spec.make || "N/A",
+    model: spec.model || "N/A",
+    year: spec.year || "N/A",
+    trim: spec.trim || "N/A",
+    engine: spec.engine || "N/A",
+    style: spec.style || "N/A",
+    madeIn: spec.madeIn || "N/A",
+    manufacturer: spec.make || "N/A",
+    vehicleType: spec.style || "N/A",
+    driveType: "N/A",
+    transmission: "N/A",
+    fuelType: "N/A",
+    cylinders: "N/A",
+    displacement: "N/A",
+    horsepower: "N/A",
+    doors: "N/A",
+    recallCount: preview.recalls?.length || 0,
   };
 };
 
 export default function CompareTool() {
+  const { t } = useTranslation();
   const [vin1, setVin1] = useState("");
   const [vin2, setVin2] = useState("");
   const [isComparing, setIsComparing] = useState(false);
@@ -114,12 +101,12 @@ export default function CompareTool() {
     setError("");
 
     if (!isValidVin(vin1) || !isValidVin(vin2)) {
-      setError("Both VINs must be exactly 17 valid characters (A-Z, 0-9, excluding I, O, Q).");
+      setError(t("compareSearch.errors.invalidFormat"));
       return;
     }
 
     if (vin1 === vin2) {
-      setError("Please enter two different VINs to compare.");
+      setError(t("compareSearch.errors.sameVin"));
       return;
     }
 
@@ -129,16 +116,16 @@ export default function CompareTool() {
 
     try {
       const [decodedA, decodedB] = await Promise.all([
-        decodeFromNHTSA(vin1),
-        decodeFromNHTSA(vin2),
+        decodeFromClearVin(vin1),
+        decodeFromClearVin(vin2),
       ]);
 
       if (decodedA.make === "N/A" && decodedA.model === "N/A") {
-        setError("Could not decode Vehicle A. Please check the VIN.");
+        setError(t("compareSearch.errors.cannotDecodeA"));
         return;
       }
       if (decodedB.make === "N/A" && decodedB.model === "N/A") {
-        setError("Could not decode Vehicle B. Please check the VIN.");
+        setError(t("compareSearch.errors.cannotDecodeB"));
         return;
       }
 
@@ -160,16 +147,20 @@ export default function CompareTool() {
         if (reportA?.full_data) {
           const fd = reportA.full_data as any;
           const cv = fd.clearvin_preview;
-          decodedA.accidents = (fd.auctionHistoryRecords > 0 || (cv?.auctionHistoryRecords > 0)) ? "Records Found" : "None Found";
-          decodedA.titleBrand = "Verified"; // Placeholder until we have more granular data
-          decodedA.odometer = "Verified";
+          decodedA.accidents = (fd.auctionHistoryRecords > 0 || (cv?.auctionHistoryRecords > 0)) 
+            ? t("compareResults.values.recordsFound") 
+            : t("compareResults.values.noneFound");
+          decodedA.titleBrand = t("compareResults.values.verified"); // Placeholder until we have more granular data
+          decodedA.odometer = t("compareResults.values.verified");
         }
         if (reportB?.full_data) {
           const fd = reportB.full_data as any;
           const cv = fd.clearvin_preview;
-          decodedB.accidents = (fd.auctionHistoryRecords > 0 || (cv?.auctionHistoryRecords > 0)) ? "Records Found" : "None Found";
-          decodedB.titleBrand = "Verified";
-          decodedB.odometer = "Verified";
+          decodedB.accidents = (fd.auctionHistoryRecords > 0 || (cv?.auctionHistoryRecords > 0)) 
+            ? t("compareResults.values.recordsFound") 
+            : t("compareResults.values.noneFound");
+          decodedB.titleBrand = t("compareResults.values.verified");
+          decodedB.odometer = t("compareResults.values.verified");
         }
 
         const { data: allBattles } = await supabase
@@ -189,7 +180,7 @@ export default function CompareTool() {
       }
     } catch (err) {
       console.error("Compare error:", err);
-      setError("Failed to decode one or both VINs. Please try again.");
+      setError(t("compareSearch.errors.failed"));
     } finally {
       setIsComparing(false);
     }

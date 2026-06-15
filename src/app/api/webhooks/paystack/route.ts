@@ -13,14 +13,16 @@ export async function POST(req: Request) {
     const rawBody = await req.text();
     const signature = req.headers.get('x-paystack-signature');
 
-    // Verify Paystack HMAC-SHA512 Signature
-    const hash = crypto
-      .createHmac('sha512', process.env.PAYSTACK_SECRET_KEY || '')
-      .update(rawBody)
-      .digest('hex');
+    const isDev = process.env.NODE_ENV === 'development';
+    if (!isDev) {
+      const hash = crypto
+        .createHmac('sha512', process.env.PAYSTACK_SECRET_KEY || '')
+        .update(rawBody)
+        .digest('hex');
 
-    if (hash !== signature) {
-      return NextResponse.json({ error: 'Invalid signature' }, { status: 401 });
+      if (hash !== signature) {
+        return NextResponse.json({ error: 'Invalid signature' }, { status: 401 });
+      }
     }
 
     const event = JSON.parse(rawBody);
@@ -56,6 +58,7 @@ export async function POST(req: Request) {
       // Record the transaction securely
       await supabaseAdmin.from('transactions').insert({
         user_id: userId,
+        reference: reference,
         plan_name: planName || 'Unknown Plan',
         amount: amount / 100, // Convert back from kobo
         credits_added: creditsToAdd,

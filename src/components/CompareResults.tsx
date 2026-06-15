@@ -20,6 +20,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useRouter } from "next/navigation";
+import { useTranslation } from "react-i18next";
 
 interface DecodedCar {
   vin: string;
@@ -106,8 +107,38 @@ const getWinner = (
   return "none";
 };
 
+/** Type-safe property accessor using dot notation — avoids dynamic bracket notation. */
+function getCarProp(car: DecodedCar, key: keyof DecodedCar): string | number {
+  switch (key) {
+    case "vin": return car.vin;
+    case "make": return car.make;
+    case "model": return car.model;
+    case "year": return car.year;
+    case "trim": return car.trim;
+    case "engine": return car.engine;
+    case "style": return car.style;
+    case "madeIn": return car.madeIn;
+    case "manufacturer": return car.manufacturer;
+    case "vehicleType": return car.vehicleType;
+    case "driveType": return car.driveType;
+    case "transmission": return car.transmission;
+    case "fuelType": return car.fuelType;
+    case "cylinders": return car.cylinders;
+    case "displacement": return car.displacement;
+    case "horsepower": return car.horsepower;
+    case "doors": return car.doors;
+    case "recallCount": return car.recallCount;
+    case "accidents": return car.accidents ?? "N/A";
+    case "titleBrand": return car.titleBrand ?? "N/A";
+    case "odometer": return car.odometer ?? "N/A";
+    default:
+      return "N/A";
+  }
+}
+
 const CompareResults = ({ carA, carB, isUnlocked }: CompareResultsProps) => {
   const router = useRouter();
+  const { t } = useTranslation();
 
   return (
     <div className="w-full animate-fade-in">
@@ -117,7 +148,7 @@ const CompareResults = ({ carA, carB, isUnlocked }: CompareResultsProps) => {
         <div className="border border-border bg-card p-4 sm:p-6 relative">
           <div className="absolute top-0 left-0 w-3 h-3 border-t-2 border-l-2 border-foreground" />
           <p className="text-[9px] font-mono font-bold text-muted-foreground uppercase tracking-widest mb-1">
-            Vehicle A
+            {t("compareResults.vehicleA")}
           </p>
           <h3 className="text-lg sm:text-xl font-black uppercase tracking-tighter leading-tight">
             {carA.year} {carA.make}
@@ -141,7 +172,7 @@ const CompareResults = ({ carA, carB, isUnlocked }: CompareResultsProps) => {
         <div className="border border-border bg-card p-4 sm:p-6 relative">
           <div className="absolute top-0 right-0 w-3 h-3 border-t-2 border-r-2 border-foreground" />
           <p className="text-[9px] font-mono font-bold text-muted-foreground uppercase tracking-widest mb-1 text-right">
-            Vehicle B
+            {t("compareResults.vehicleB")}
           </p>
           <h3 className="text-lg sm:text-xl font-black uppercase tracking-tighter leading-tight text-right">
             {carB.year} {carB.make}
@@ -167,24 +198,23 @@ const CompareResults = ({ carA, carB, isUnlocked }: CompareResultsProps) => {
             <div className="flex items-center justify-center gap-2">
               <Lock className="w-4 h-4 text-muted-foreground" />
               <span className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">
-                Premium Comparison
+                {t("compareResults.premiumComparison")}
               </span>
             </div>
 
             <h3 className="text-xl sm:text-2xl font-black uppercase tracking-tighter">
-              Unlock Full History Comparison
+              {t("compareResults.unlockTitle")}
             </h3>
 
             <p className="text-xs text-muted-foreground max-w-md mx-auto leading-relaxed">
-              Get detailed accident history, title records, odometer readings, insurance claims,
-              and ownership history for both vehicles. Includes downloadable PDF reports.
+              {t("compareResults.unlockDesc")}
             </p>
 
             <div className="flex items-center justify-center gap-3 my-4">
               <span className="text-sm text-muted-foreground line-through">₦30,000</span>
               <span className="text-2xl font-black text-foreground">₦22,000</span>
               <span className="text-[9px] font-bold uppercase tracking-widest bg-foreground text-background px-2 py-1">
-                Save 27%
+                {t("compareResults.savePercent")}
               </span>
             </div>
 
@@ -195,11 +225,11 @@ const CompareResults = ({ carA, carB, isUnlocked }: CompareResultsProps) => {
               }}
             >
               <FileText className="w-4 h-4" />
-              Unlock Full Comparison
+              {t("compareResults.unlockButton")}
             </Button>
 
             <p className="text-[9px] text-muted-foreground/60 uppercase tracking-widest">
-              Includes 2 full ClearVin reports + side-by-side analysis
+              {t("compareResults.includesReports")}
             </p>
           </div>
         </div>
@@ -217,7 +247,7 @@ const CompareResults = ({ carA, carB, isUnlocked }: CompareResultsProps) => {
             <div className="flex items-center gap-3 mb-3 px-1">
               <cat.icon className="w-3.5 h-3.5 text-muted-foreground" />
               <span className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">
-                {cat.label}
+                {t(`compareResults.categories.${cat.id}`)}
               </span>
               <div className="flex-1 h-px bg-border" />
             </div>
@@ -225,13 +255,13 @@ const CompareResults = ({ carA, carB, isUnlocked }: CompareResultsProps) => {
             {/* Rows */}
             <div className="border border-border overflow-hidden">
               {catRows.map((row, idx) => {
-                const valA = carA[row.keyA];
-                const valB = carB[row.keyB];
+                const valA = getCarProp(carA, row.keyA);
+                const valB = getCarProp(carB, row.keyB);
                 const winner = getWinner(valA, valB, row.highlight || "none");
 
                 return (
                   <div
-                    key={row.label}
+                    key={row.keyA}
                     className={cn(
                       "grid grid-cols-[1fr_auto_1fr] items-center",
                       idx !== catRows.length - 1 && "border-b border-border"
@@ -242,7 +272,7 @@ const CompareResults = ({ carA, carB, isUnlocked }: CompareResultsProps) => {
                       className={cn(
                         "p-3 sm:p-4 text-sm font-semibold text-center transition-colors",
                         winner === "a" && "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
-                        winner === "b" && row.highlight === "lower" ? "" : "",
+                        winner === "b" && "bg-rose-500/10 text-rose-700 dark:text-rose-400",
                         isNA(valA) && "text-muted-foreground/40"
                       )}
                     >
@@ -250,10 +280,10 @@ const CompareResults = ({ carA, carB, isUnlocked }: CompareResultsProps) => {
                         {winner === "a" && (
                           <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 flex-shrink-0" />
                         )}
-                        {row.label === "Open Recalls" && typeof valA === "number" && valA > 0 && winner !== "a" && (
+                        {row.keyA === "recallCount" && typeof valA === "number" && valA > 0 && winner !== "a" && (
                           <AlertTriangle className="w-3.5 h-3.5 text-amber-500 flex-shrink-0" />
                         )}
-                        {String(valA)}
+                        {valA === "N/A" ? t("compareResults.values.na") : String(valA)}
                       </span>
                     </div>
 
@@ -262,7 +292,7 @@ const CompareResults = ({ carA, carB, isUnlocked }: CompareResultsProps) => {
                       <div className="flex items-center justify-center gap-2">
                         <row.icon className="w-3 h-3 text-muted-foreground/60 flex-shrink-0 hidden sm:block" />
                         <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-muted-foreground text-center">
-                          {row.label}
+                          {t(`compareResults.labels.${String(row.keyA)}`)}
                         </span>
                       </div>
                     </div>
@@ -272,15 +302,16 @@ const CompareResults = ({ carA, carB, isUnlocked }: CompareResultsProps) => {
                       className={cn(
                         "p-3 sm:p-4 text-sm font-semibold text-center transition-colors",
                         winner === "b" && "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
+                        winner === "a" && "bg-rose-500/10 text-rose-700 dark:text-rose-400",
                         isNA(valB) && "text-muted-foreground/40"
                       )}
                     >
                       <span className="flex items-center justify-center gap-2">
-                        {String(valB)}
+                        {valB === "N/A" ? t("compareResults.values.na") : String(valB)}
                         {winner === "b" && (
                           <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 flex-shrink-0" />
                         )}
-                        {row.label === "Open Recalls" && typeof valB === "number" && valB > 0 && winner !== "b" && (
+                        {row.keyB === "recallCount" && typeof valB === "number" && valB > 0 && winner !== "b" && (
                           <AlertTriangle className="w-3.5 h-3.5 text-amber-500 flex-shrink-0" />
                         )}
                       </span>
@@ -297,9 +328,9 @@ const CompareResults = ({ carA, carB, isUnlocked }: CompareResultsProps) => {
       {!isUnlocked && (
         <div className="mt-12 p-8 border border-border bg-muted/5 text-center space-y-6">
           <div className="space-y-2">
-            <h4 className="text-lg font-black uppercase tracking-tight">Still undecided?</h4>
+            <h4 className="text-lg font-black uppercase tracking-tight">{t("compareResults.undecided")}</h4>
             <p className="text-[10px] text-muted-foreground uppercase tracking-[0.2em]">
-              Get the full history for both vehicles for one low price
+              {t("compareResults.undecidedDesc")}
             </p>
           </div>
           
@@ -315,7 +346,7 @@ const CompareResults = ({ carA, carB, isUnlocked }: CompareResultsProps) => {
               onClick={() => router.push(`/checkout?type=compare&vin1=${carA.vin}&vin2=${carB.vin}`)}
             >
               <Crown className="w-3 h-3" />
-              Get Full Battle Report
+              {t("compareResults.getReportButton")}
             </Button>
           </div>
         </div>

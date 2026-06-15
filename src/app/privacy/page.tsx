@@ -1,82 +1,85 @@
 "use client";
 
 import React from "react";
+import { useTranslation } from "react-i18next";
 
 const PrivacyPolicy = () => {
+  const { t } = useTranslation();
+
   return (
     <div className="min-h-screen bg-background flex flex-col font-sans">
             
       <main className="flex-1 pt-32 pb-20 container max-w-4xl">
         <div className="space-y-12">
           <header className="space-y-4">
-            <p className="text-[10px] font-mono uppercase tracking-[0.3em] text-muted-foreground">Legal Documentation</p>
+            <p className="text-[10px] font-mono uppercase tracking-[0.3em] text-muted-foreground">{t("privacy.legalDoc")}</p>
             <h1 className="text-4xl md:text-5xl font-black uppercase tracking-tighter text-foreground">
-              Privacy Policy
+              {t("privacy.title")}
             </h1>
-            <p className="text-sm text-muted-foreground">Last updated: April 19, 2026</p>
+            <p className="text-sm text-muted-foreground">{t("privacy.lastUpdated")}</p>
           </header>
-
+ 
           <div className="prose prose-sm md:prose-base prose-invert max-w-none text-muted-foreground space-y-8">
             <section className="space-y-4">
-              <h2 className="text-xl font-bold uppercase tracking-tight text-foreground border-b border-border pb-2">1. Information We Collect</h2>
+              <h2 className="text-xl font-bold uppercase tracking-tight text-foreground border-b border-border pb-2">{t("privacy.sec1Title")}</h2>
               <p>
-                At CarDoxa, we collect information to provide better services to all our users. The types of personal information we collect include:
+                {t("privacy.sec1Intro")}
               </p>
               <ul className="list-disc pl-5 space-y-2">
-                <li><strong>Account Information:</strong> Name, email address, and profile settings when you register.</li>
-                <li><strong>Payment Information:</strong> Transaction details when you purchase reports (handled securely via Stripe/CoinPayments).</li>
-                <li><strong>Usage Data:</strong> VIN numbers searched, report history, and interaction with our platform.</li>
-                <li><strong>Technical Data:</strong> IP address, browser type, and device information for security and analytics.</li>
+                <li><strong>{t("privacy.accountInfoLabel")}</strong>{t("privacy.accountInfoText")}</li>
+                <li><strong>{t("privacy.paymentInfoLabel")}</strong>{t("privacy.paymentInfoText")}</li>
+                <li><strong>{t("privacy.usageDataLabel")}</strong>{t("privacy.usageDataText")}</li>
+                <li><strong>{t("privacy.techDataLabel")}</strong>{t("privacy.techDataText")}</li>
               </ul>
             </section>
-
+ 
             <section className="space-y-4">
-              <h2 className="text-xl font-bold uppercase tracking-tight text-foreground border-b border-border pb-2">2. How We Use Information</h2>
-              <p>We use the collected information for purposes including:</p>
+              <h2 className="text-xl font-bold uppercase tracking-tight text-foreground border-b border-border pb-2">{t("privacy.sec2Title")}</h2>
+              <p>{t("privacy.sec2Intro")}</p>
               <ul className="list-disc pl-5 space-y-2">
-                <li>To provide and maintain our vehicle history reporting service.</li>
-                <li>To process your transactions and manage your account balance.</li>
-                <li>To notify you about changes to our service or security alerts.</li>
-                <li>To improve our platform's performance and user experience.</li>
-                <li>To communicate with you regarding support or promotional offers (with your consent).</li>
+                <li>{t("privacy.use1")}</li>
+                <li>{t("privacy.use2")}</li>
+                <li>{t("privacy.use3")}</li>
+                <li>{t("privacy.use4")}</li>
+                <li>{t("privacy.use5")}</li>
               </ul>
             </section>
-
+ 
             <section className="space-y-4">
-              <h2 className="text-xl font-bold uppercase tracking-tight text-foreground border-b border-border pb-2">3. Data Sharing and Disclosure</h2>
+              <h2 className="text-xl font-bold uppercase tracking-tight text-foreground border-b border-border pb-2">{t("privacy.sec3Title")}</h2>
               <p>
-                We do not sell your personal information to third parties. We may share data with:
+                {t("privacy.sec3Intro")}
               </p>
               <ul className="list-disc pl-5 space-y-2">
-                <li><strong>Service Providers:</strong> Partners who help us decode VINs and process payments.</li>
-                <li><strong>Legal Requirements:</strong> If required by law or to protect the rights and safety of CarDoxa and its users.</li>
+                <li><strong>{t("privacy.serviceProvidersLabel")}</strong>{t("privacy.serviceProvidersText")}</li>
+                <li><strong>{t("privacy.legalReqLabel")}</strong>{t("privacy.legalReqText")}</li>
               </ul>
             </section>
-
+ 
             <section className="space-y-4">
-              <h2 className="text-xl font-bold uppercase tracking-tight text-foreground border-b border-border pb-2">4. Data Security</h2>
+              <h2 className="text-xl font-bold uppercase tracking-tight text-foreground border-b border-border pb-2">{t("privacy.sec4Title")}</h2>
               <p>
-                We implement industry-standard security measures to protect your information. Your account is protected by encrypted passwords, and all transactions are handled via secure, encrypted channels.
+                {t("privacy.sec4Text")}
               </p>
             </section>
-
+ 
             <section className="space-y-4">
-              <h2 className="text-xl font-bold uppercase tracking-tight text-foreground border-b border-border pb-2">5. Your Rights</h2>
+              <h2 className="text-xl font-bold uppercase tracking-tight text-foreground border-b border-border pb-2">{t("privacy.sec5Title")}</h2>
               <p>
-                Depending on your location, you may have rights to access, correct, or delete your personal data. You can manage your profile settings directly in the CarDoxa dashboard or contact us for assistance.
+                {t("privacy.sec5Text")}
               </p>
             </section>
-
+ 
             <section className="space-y-4">
-              <h2 className="text-xl font-bold uppercase tracking-tight text-foreground border-b border-border pb-2">6. Contact Us</h2>
+              <h2 className="text-xl font-bold uppercase tracking-tight text-foreground border-b border-border pb-2">{t("privacy.sec6Title")}</h2>
               <p>
-                If you have any questions about this Privacy Policy, please contact our data protection team via the contact page.
+                {t("privacy.sec6Text")}
               </p>
             </section>
           </div>
         </div>
       </main>
-
+ 
           </div>
   );
 };

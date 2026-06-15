@@ -1,7 +1,8 @@
 import { Check, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { pricingPlans, PricingPlan } from "@/data/pricingPlans";
+import { PricingPlan } from "@/data/pricingPlans";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "react-i18next";
 
 interface PricingCardProps {
   plan: PricingPlan;
@@ -10,7 +11,26 @@ interface PricingCardProps {
   onClick?: (plan: PricingPlan) => void;
 }
 
+const planKeyMap: Record<string, string> = {
+  "Basic": "basic",
+  "Single Report": "single",
+  "Multi Check": "multi",
+  "Dealer Pro": "dealer"
+};
+
 const PricingCard = ({ plan, index, isVisible = true, onClick }: PricingCardProps) => {
+  const { t } = useTranslation();
+  const key = planKeyMap[plan.name];
+
+  const localizedName = key ? t(`pricing.plans.${key}.name`) : plan.name;
+  const localizedDesc = key ? t(`pricing.plans.${key}.description`) : plan.description;
+  const localizedCta = key ? t(`pricing.plans.${key}.cta`) : plan.cta;
+  const localizedPeriod = key ? t(`pricing.plans.${key}.period`) : plan.period;
+  
+  const localizedFeatures = key 
+    ? (t(`pricing.plans.${key}.features`, { returnObjects: true }) as string[] || plan.features)
+    : plan.features;
+
   return (
     <div
       className={cn(
@@ -42,13 +62,13 @@ const PricingCard = ({ plan, index, isVisible = true, onClick }: PricingCardProp
           "text-base sm:text-lg font-bold mt-2",
           plan.featured ? "text-background" : "text-foreground"
         )}>
-          {plan.name}
+          {localizedName}
         </h3>
         <p className={cn(
           "text-[11px] sm:text-xs mt-1",
           plan.featured ? "text-background/60" : "text-muted-foreground"
         )}>
-          {plan.description}
+          {localizedDesc}
         </p>
       </div>
 
@@ -65,13 +85,13 @@ const PricingCard = ({ plan, index, isVisible = true, onClick }: PricingCardProp
             "text-[10px] sm:text-xs ml-1",
             plan.featured ? "text-background/50" : "text-muted-foreground"
           )}>
-            /{plan.period}
+            /{localizedPeriod}
           </span>
         )}
       </div>
 
       <ul className="space-y-2.5 sm:space-y-3 flex-1 mb-6 sm:mb-8">
-        {plan.features.map((feature, featureIndex) => (
+        {Array.isArray(localizedFeatures) && localizedFeatures.map((feature, featureIndex) => (
           <li key={featureIndex} className="flex items-start gap-2.5">
             <Check className={cn(
               "w-3 h-3 mt-0.5 flex-shrink-0",
@@ -95,12 +115,11 @@ const PricingCard = ({ plan, index, isVisible = true, onClick }: PricingCardProp
         )}
         variant={plan.featured ? "default" : "outline"}
       >
-        {plan.cta}
+        {localizedCta}
         <ArrowRight className="w-3 h-3" />
       </Button>
     </div>
   );
 };
-
 
 export default PricingCard;

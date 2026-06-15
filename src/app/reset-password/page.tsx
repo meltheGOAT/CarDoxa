@@ -5,8 +5,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { ArrowRight } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { useTranslation } from "react-i18next";
 
 const ResetPassword = () => {
+  const { t } = useTranslation();
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -52,7 +54,7 @@ const ResetPassword = () => {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center p-6">
         <div className="bg-foreground text-background p-8 sm:p-12 max-w-md w-full">
-          <p className="text-sm text-background/60">Loading recovery session...</p>
+          <p className="text-sm text-background/60">{t("resetPassword.loadingSession")}</p>
         </div>
       </div>
     );
@@ -62,15 +64,15 @@ const ResetPassword = () => {
     <div className="min-h-screen bg-background flex items-center justify-center p-6">
       <div className="bg-foreground text-background p-8 sm:p-12 max-w-md w-full">
         <p className="text-[10px] font-mono tracking-[0.3em] uppercase text-background/40 mb-3">
-          Reset Password
+          {t("resetPassword.title")}
         </p>
         <h1 className="text-2xl sm:text-3xl font-bold tracking-tight mb-8">
-          Set a new password
+          {t("resetPassword.setNew")}
         </h1>
         <form onSubmit={handleReset} className="space-y-5">
           <div>
             <label className="block text-[10px] font-mono tracking-[0.2em] uppercase text-background/40 mb-2">
-              New Password
+              {t("resetPassword.newPass")}
             </label>
             <input
               type="password"
@@ -84,7 +86,7 @@ const ResetPassword = () => {
           </div>
           <div>
             <label className="block text-[10px] font-mono tracking-[0.2em] uppercase text-background/40 mb-2">
-              Confirm Password
+              {t("resetPassword.confirmPass")}
             </label>
             <input
               type="password"
@@ -102,7 +104,7 @@ const ResetPassword = () => {
               disabled={loading}
               className="group w-full flex items-center justify-between bg-background text-foreground h-12 px-6 text-[11px] font-mono tracking-[0.2em] uppercase hover:opacity-90 transition-opacity disabled:opacity-50"
             >
-              <span>{loading ? "Please wait..." : "Update Password"}</span>
+              <span>{loading ? t("resetPassword.pleaseWait", "Please wait...") : t("resetPassword.updatePasswordButton", "Update Password")}</span>
               <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
             </button>
           </div>

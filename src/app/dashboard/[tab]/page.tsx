@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
-import { useRouter, useParams } from "next/navigation";
+import { useRouter, useParams, useSearchParams } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -21,7 +21,8 @@ import {
   ChevronRight,
   User as UserIcon,
   Search,
-  Swords
+  Swords,
+  Loader2
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -31,6 +32,7 @@ import PricingCard from "@/components/PricingCard";
 import VinResultModal from "@/components/VinResultModal";
 import CompareTool from "@/components/CompareTool";
 import { Suspense } from "react";
+import { useTranslation } from "react-i18next";
 
 interface NavItem {
   id: string;
@@ -40,7 +42,9 @@ interface NavItem {
 }
 
 const Dashboard = () => {
+  const { t } = useTranslation();
   const params = useParams();
+  const searchParams = useSearchParams();
   const tab = (params?.tab as string) || "transactions";
   const router = useRouter();
   const { user, profile, loading, signOut } = useAuth();
@@ -53,6 +57,10 @@ const Dashboard = () => {
   const [isDataLoading, setIsDataLoading] = useState(true);
   const [fullName, setFullName] = useState("");
   const [isSaving, setIsSaving] = useState(false);
+  const [autoVinReport, setAutoVinReport] = useState<{ html: string | null; error: string | null } | null>(null);
+  const [isAutoFetching, setIsAutoFetching] = useState(false);
+  const [fetchingReportId, setFetchingReportId] = useState<string | null>(null);
+  const autoFetchedRef = useRef(false);
 
   useEffect(() => {
     if (profile?.full_name) {
@@ -140,6 +148,94 @@ const Dashboard = () => {
     }
   }, [user, loading, router]);
 
+  // Auto-fetch report when redirected from checkout with ?autovin=VIN
+  const autoVin = searchParams.get("autovin");
+  useEffect(() => {
+    if (!user || isDataLoading || autoFetchedRef.current || !autoVin) return;
+    autoFetchedRef.current = true;
+
+    const doAutoFetch = async () => {
+      setIsAutoFetching(true);
+      toast.loading(`Fetching your report for ${autoVin}...`, { id: "autofetch" });
+      try {
+        const { data, error: fnError } = await supabase.functions.invoke("fetch-report", {
+          body: { vin: autoVin, format: "html" }
+        });
+
+        if (fnError) {
+          toast.error("Failed to fetch report. Please search again.", { id: "autofetch" });
+          return;
+        }
+
+        if (data?.status === "ok" && data?.html) {
+          toast.success("Report ready!", { id: "autofetch" });
+          // Find the matching report in our list (just fetched)
+          const latestReports = await supabase
+            .from("reports")
+            .select("*")
+            .eq("user_id", user.id)
+            .eq("vin", autoVin)
+            .order("created_at", { ascending: false })
+            .limit(1);
+          
+          const matchingReport = latestReports.data?.[0];
+          if (matchingReport) {
+            setSelectedReport(matchingReport);
+          } else {
+            // Use a synthetic report object to open the modal
+            setSelectedReport({ vin: autoVin, full_data: { specs: null, rawResults: [], recalls: [], html: data.html } });
+          }
+          setAutoVinReport({ html: data.html, error: null });
+          setIsReportModalOpen(true);
+          // Clean up URL without reloading
+          router.replace("/dashboard/reports");
+        } else if (data?.error === "no_credits") {
+          toast.error("No credits available. Please purchase a plan.", { id: "autofetch" });
+        } else {
+          toast.error("Could not fetch report. Please try again.", { id: "autofetch" });
+        }
+      } catch (e) {
+        console.error("Auto-fetch report error:", e);
+        toast.error("An error occurred. Please try again.", { id: "autofetch" });
+      } finally {
+        setIsAutoFetching(false);
+        // Refresh data to pick up any newly saved reports
+        fetchData();
+      }
+    };
+
+    doAutoFetch();
+  }, [user, isDataLoading, autoVin]);
+
+  // fetchFullReport for existing dashboard reports
+  const fetchFullReportForDashboard = async (vinNumber: string, format: "html" | "pdf" = "html"): Promise<{ html: string | null; pdf?: string | null; error: string | null }> => {
+    try {
+      const { data, error: fnError } = await supabase.functions.invoke("fetch-report", {
+        body: { vin: vinNumber, format: format }
+      });
+
+      if (fnError) {
+        const status = (fnError as any).status || (fnError as any).context?.status;
+        if (status === 402) return { html: null, error: "no_credits" };
+        if (status === 401) return { html: null, error: "login_required" };
+        return { html: null, error: "api_error" };
+      }
+
+      if (data?.error === "no_credits") return { html: null, error: "no_credits" };
+      if (data?.status === "ok") {
+        if (format === "pdf" && data.pdf) {
+          return { html: null, pdf: data.pdf, error: null };
+        }
+        if (format === "html" && data.html) {
+          return { html: data.html, error: null };
+        }
+      }
+      return { html: null, error: "api_error" };
+    } catch {
+      return { html: null, error: "api_error" };
+    }
+  };
+
   if (loading || !user) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
@@ -184,13 +280,13 @@ const Dashboard = () => {
           </div>
 
           <div className="space-y-1">
-             <p className="text-[10px] uppercase font-black tracking-[0.2em] text-muted-foreground/60 mb-4 px-1">Menu</p>
+             <p className="text-[10px] uppercase font-black tracking-[0.2em] text-muted-foreground/60 mb-4 px-1">{t("dashboard.menu")}</p>
              {/* Action Button */}
              <Button 
                onClick={() => router.push("/dashboard/reports")}
                className="w-full bg-foreground text-background hover:bg-foreground/90 rounded-none h-11 flex items-center justify-between px-5 group mb-6 transition-all duration-300"
              >
-               <span className="text-[10px] font-bold uppercase tracking-widest">Generate new report</span>
+               <span className="text-[10px] font-bold uppercase tracking-widest">{t("dashboard.generateReport")}</span>
                <div className="w-5 h-5 flex items-center justify-center border border-background/20">
                   <Plus className="w-3 h-3 group-hover:rotate-90 transition-transform duration-300" />
                </div>
@@ -214,9 +310,9 @@ const Dashboard = () => {
                         "w-3.5 h-3.5 transition-colors",
                         tab === item.id ? "text-foreground" : "text-muted-foreground/60 group-hover:text-foreground"
                      )} />
-                     <span>{item.label}</span>
+                     <span>{t(`dashboard.nav.${item.id}`, item.label)}</span>
                    </div>
-                   {tab === item.id && <ChevronRight className="w-3 h-3 text-foreground/40" />}
+                   {tab === item.id && <ChevronRight className="w-3.5 h-3.5 text-foreground/40" />}
                  </Link>
                ))}
                
@@ -225,7 +321,7 @@ const Dashboard = () => {
                  className="mt-6 flex items-center gap-4 px-4 py-3 text-[10px] uppercase tracking-[0.15em] font-bold text-muted-foreground/60 hover:text-destructive transition-colors group"
                >
                  <LogOut className="w-3.5 h-3.5 group-hover:-translate-x-1 transition-transform" />
-                 <span>Log out</span>
+                 <span>{t("dashboard.logout")}</span>
                </button>
              </nav>
           </div>
@@ -236,14 +332,14 @@ const Dashboard = () => {
         <main className="flex-1 min-w-0">
           <div className="mb-6 lg:mb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <h1 className="text-3xl lg:text-4xl font-black uppercase tracking-tighter text-foreground">
-              {navItems.find(i => i.id === tab)?.label || "Dashboard"}
+              {t(`dashboard.nav.${tab}`, navItems.find(i => i.id === tab)?.label || "Dashboard")}
             </h1>
             
             {/* Balance Card */}
             <div className="flex items-center gap-4 px-4 py-3 border border-foreground/10 bg-muted/10">
                <div className="space-y-0.5">
-                  <span className="text-[9px] font-mono text-muted-foreground uppercase tracking-widest block leading-none">Your Balance</span>
-                  <span className="text-xl font-black text-foreground tabular-nums leading-none">{checksRemaining} <span className="text-[10px] font-bold ml-1 opacity-40">REPORTS</span></span>
+                  <span className="text-[9px] font-mono text-muted-foreground uppercase tracking-widest block leading-none">{t("dashboard.yourBalance")}</span>
+                  <span className="text-xl font-black text-foreground tabular-nums leading-none">{checksRemaining} <span className="text-[10px] font-bold ml-1 opacity-40">{t("dashboard.reportsSuffix")}</span></span>
                </div>
                <div className="h-8 w-px bg-foreground/10 mx-2" />
                <Button 
@@ -252,7 +348,7 @@ const Dashboard = () => {
                 className="h-8 text-[9px] uppercase font-bold tracking-widest hover:bg-foreground hover:text-background rounded-none"
                 onClick={() => router.push("/dashboard/purchase")}
               >
-                 Add Credits
+                 {t("dashboard.addCredits")}
                </Button>
             </div>
           </div>
@@ -270,7 +366,7 @@ const Dashboard = () => {
                     : "border-transparent text-muted-foreground hover:text-foreground"
                 )}
               >
-                {item.label}
+                {t(`dashboard.nav.${item.id}`, item.label)}
               </Link>
             ))}
           </div>
@@ -294,13 +390,13 @@ const Dashboard = () => {
                     value="usage" 
                     className="rounded-none px-6 sm:px-8 py-3 text-[9px] sm:text-[10px] uppercase font-bold tracking-[0.2em] data-[state=active]:bg-foreground data-[state=active]:text-background transition-colors"
                   >
-                    Usage history
+                    {t("dashboard.usageHistory")}
                   </TabsTrigger>
                   <TabsTrigger 
                     value="invoices" 
                     className="rounded-none px-6 sm:px-8 py-3 text-[9px] sm:text-[10px] uppercase font-bold tracking-[0.2em] data-[state=active]:bg-foreground data-[state=active]:text-background transition-colors"
                   >
-                    Invoices
+                    {t("dashboard.invoices")}
                   </TabsTrigger>
                 </TabsList>
 
@@ -311,9 +407,9 @@ const Dashboard = () => {
                         <div className="absolute inset-0 border border-border -m-2 opacity-50" />
                         <Receipt className="w-8 h-8 sm:w-10 sm:h-10 text-muted-foreground/40" />
                       </div>
-                      <p className="font-bold text-sm uppercase tracking-tight text-foreground mb-3">No invoices yet</p>
+                      <p className="font-bold text-sm uppercase tracking-tight text-foreground mb-3">{t("dashboard.noInvoices")}</p>
                       <p className="text-xs text-muted-foreground leading-relaxed">
-                        Invoice details will appear after the first purchase for transactions.
+                        {t("dashboard.noInvoicesSub")}
                       </p>
                     </div>
                   ) : (
@@ -344,7 +440,7 @@ const Dashboard = () => {
                 <TabsContent value="usage" className="flex-1 mt-0 outline-none">
                    {reports.length === 0 ? (
                      <div className="flex items-center justify-center py-20 border border-dashed border-border text-[10px] text-muted-foreground uppercase tracking-[0.2em]">
-                       Usage history will appear here
+                       {t("dashboard.usageHistoryWill")}
                      </div>
                    ) : (
                      <div className="space-y-3">
@@ -353,9 +449,9 @@ const Dashboard = () => {
                              <div className="flex items-center gap-4">
                                 <History className="w-3.5 h-3.5 text-muted-foreground/40" />
                                 <div>
-                                   <p className="text-[11px] font-bold text-foreground">Deducted 1 Report Credit</p>
+                                   <p className="text-[11px] font-bold text-foreground">{t("dashboard.deductedCredit")}</p>
                                    <p className="text-[9px] font-mono text-muted-foreground uppercase tracking-widest mt-0.5">
-                                      VIN: {r.vin} • Generated on {new Date(r.created_at).toLocaleDateString()}
+                                      {t("dashboard.vinLabel")}{r.vin} • Generated on {new Date(r.created_at).toLocaleDateString()}
                                    </p>
                                 </div>
                              </div>
@@ -376,9 +472,9 @@ const Dashboard = () => {
                     <div className="w-16 h-16 bg-muted/20 flex items-center justify-center mb-6">
                       <FileQuestion className="w-8 h-8 text-muted-foreground/30" />
                     </div>
-                    <p className="font-bold text-base uppercase tracking-tight text-foreground mb-2">No reports found</p>
+                    <p className="font-bold text-base uppercase tracking-tight text-foreground mb-2">{t("dashboard.noReports")}</p>
                     <p className="text-xs text-muted-foreground max-w-sm leading-relaxed">
-                      You haven't generated any vehicle history reports yet. Enter a VIN above to start your first check.
+                      {t("dashboard.noReportsSub")}
                     </p>
                   </div>
                 ) : (
@@ -401,7 +497,7 @@ const Dashboard = () => {
                             </div>
                             
                             <div className="p-3 bg-background border border-border">
-                               <p className="text-[9px] font-mono text-muted-foreground uppercase tracking-[0.2em] mb-1">VIN Number</p>
+                               <p className="text-[9px] font-mono text-muted-foreground uppercase tracking-[0.2em] mb-1">{t("dashboard.vinNumber")}</p>
                                <p className="text-sm font-bold tracking-widest uppercase">{r.vin}</p>
                             </div>
                          </div>
@@ -413,13 +509,55 @@ const Dashboard = () => {
                             <Button 
                               variant="ghost" 
                               size="sm" 
-                              onClick={() => {
+                              disabled={fetchingReportId === r.id}
+                              onClick={async () => {
+                                const storedHtml = (r.full_data as any)?.html;
+                                const hasPurchased = (r.full_data as any)?.hasFullReport === true;
+
+                                // Already have HTML cached — open instantly
+                                if (storedHtml) {
+                                  setSelectedReport(r);
+                                  setAutoVinReport(null);
+                                  setIsReportModalOpen(true);
+                                  return;
+                                }
+
+                                // Purchased but HTML not yet cached — use free re-fetch (no credit deducted)
+                                if (hasPurchased) {
+                                  setFetchingReportId(r.id);
+                                  toast.loading(`Loading report for ${r.vin}...`, { id: `refetch-${r.id}` });
+                                  try {
+                                    const result = await fetchFullReportForDashboard(r.vin, "html");
+                                    if (result.html) {
+                                      toast.success("Report loaded!", { id: `refetch-${r.id}` });
+                                      setSelectedReport(r);
+                                      setAutoVinReport({ html: result.html, error: null });
+                                      setIsReportModalOpen(true);
+                                      // Refresh reports list so the newly cached HTML is picked up next time
+                                      fetchData();
+                                    } else {
+                                      toast.error("Failed to load report. Please try again.", { id: `refetch-${r.id}` });
+                                    }
+                                  } catch {
+                                    toast.error("An error occurred. Please try again.", { id: `refetch-${r.id}` });
+                                  } finally {
+                                    setFetchingReportId(null);
+                                  }
+                                  return;
+                                }
+
+                                // Fallback — open preview modal (should never happen for purchased reports)
                                 setSelectedReport(r);
+                                setAutoVinReport(null);
                                 setIsReportModalOpen(true);
                               }}
                               className="h-8 text-[9px] uppercase font-black tracking-widest group-hover:bg-foreground group-hover:text-background rounded-none transition-all"
                             >
-                               View Report
+                              {fetchingReportId === r.id ? (
+                                <><Loader2 className="w-3 h-3 animate-spin mr-1" />Loading...</>
+                              ) : (
+                                t("dashboard.viewReport")
+                              )}
                             </Button>
                          </div>
                       </div>
@@ -437,16 +575,16 @@ const Dashboard = () => {
                     <div className="w-16 h-16 bg-muted/20 flex items-center justify-center mb-6">
                       <Swords className="w-8 h-8 text-muted-foreground/30" />
                     </div>
-                    <p className="font-bold text-base uppercase tracking-tight text-foreground mb-2">No battles found</p>
+                    <p className="font-bold text-base uppercase tracking-tight text-foreground mb-2">{t("dashboard.noBattles")}</p>
                     <p className="text-xs text-muted-foreground max-w-sm leading-relaxed">
-                      You haven't compared any vehicles yet. Go to the "Compare VINs" tab to start your first vehicle battle.
+                      {t("dashboard.noBattlesSub")}
                     </p>
                     <Button 
                       variant="outline" 
                       className="mt-6 rounded-none uppercase text-[10px] font-black tracking-widest px-8"
                       onClick={() => router.push("/dashboard/compare")}
                     >
-                      Compare VINs
+                      {t("dashboard.compareVins")}
                     </Button>
                   </div>
                 ) : (
@@ -460,10 +598,10 @@ const Dashboard = () => {
                         <div className="p-6 space-y-6">
                            <div className="flex items-center justify-between">
                               <div className="space-y-1">
-                                 <p className="text-[10px] font-mono font-bold text-muted-foreground uppercase tracking-widest">Comparison Battle</p>
+                                 <p className="text-[10px] font-mono font-bold text-muted-foreground uppercase tracking-widest">{t("dashboard.comparisonBattle")}</p>
                                  <p className="text-[9px] text-muted-foreground">{new Date(b.created_at).toLocaleDateString()}</p>
                               </div>
-                              <Badge className="bg-emerald-500 text-white rounded-none border-none text-[9px] uppercase font-black px-2 py-0.5">Unlocked</Badge>
+                              <Badge className="bg-emerald-500 text-white rounded-none border-none text-[9px] uppercase font-black px-2 py-0.5">{t("dashboard.unlocked")}</Badge>
                            </div>
 
                            <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-4 py-4 border-y border-border/50">
@@ -487,7 +625,7 @@ const Dashboard = () => {
                                  router.push(`/dashboard/compare?vin1=${b.vin_a}&vin2=${b.vin_b}`);
                               }}
                            >
-                              Revisit Battle
+                              {t("dashboard.revisitBattle")}
                            </Button>
                         </div>
                       </div>
@@ -499,10 +637,9 @@ const Dashboard = () => {
             {tab === "compare" && (
               <div className="flex-1 animate-fade-in">
                 <div className="mb-10 max-w-xl">
-                  <h3 className="text-2xl font-black uppercase tracking-tighter mb-2">Compare Vehicles</h3>
+                  <h3 className="text-2xl font-black uppercase tracking-tighter mb-2">{t("dashboard.compareVehicles")}</h3>
                   <p className="text-xs text-muted-foreground leading-relaxed">
-                    Compare two vehicles side by side. Decode specifications, safety details, and history 
-                    to make an informed decision before you buy.
+                    {t("dashboard.compareVehiclesSub")}
                   </p>
                 </div>
                 <Suspense fallback={<div className="h-48 animate-pulse bg-muted/20" />}>
@@ -518,10 +655,9 @@ const Dashboard = () => {
             {tab === "purchase" && (
               <div className="flex-1 space-y-10 animate-fade-in">
                 <div className="max-w-xl">
-                  <h3 className="text-2xl font-black uppercase tracking-tighter mb-2">Refill your balance</h3>
+                  <h3 className="text-2xl font-black uppercase tracking-tighter mb-2">{t("dashboard.refillBalance")}</h3>
                   <p className="text-xs text-muted-foreground leading-relaxed">
-                    Choose a plan that fits your needs. Every plan comes with our accuracy guarantee 
-                    and 24/7 priority support.
+                    {t("dashboard.refillBalanceSub")}
                   </p>
                 </div>
                 
@@ -543,14 +679,13 @@ const Dashboard = () => {
 
                 <div className="p-6 border border-dashed border-border flex items-center justify-between max-w-5xl">
                    <div className="space-y-1">
-                      <p className="text-[10px] font-mono uppercase tracking-[0.2em] text-muted-foreground">Secure Checkout</p>
-                      <p className="text-xs font-bold text-foreground">Verified by Paystack</p>
+                      <p className="text-[10px] font-mono uppercase tracking-[0.2em] text-muted-foreground">{t("dashboard.secureCheckout")}</p>
+                      <p className="text-xs font-bold text-foreground">{t("dashboard.verifiedBy")}</p>
                    </div>
                    <div className="flex gap-4 grayscale opacity-40">
-                      {/* Placeholder icons would go here, using simple text for now to maintain aesthetic */}
-                      <span className="text-[10px] font-bold">VISA</span>
-                      <span className="text-[10px] font-bold">MASTERCARD</span>
-                      <span className="text-[10px] font-bold">BITCOIN</span>
+                      <span className="text-[10px] font-bold">{t("dashboard.visa")}</span>
+                      <span className="text-[10px] font-bold">{t("dashboard.mastercard")}</span>
+                      <span className="text-[10px] font-bold">{t("dashboard.bitcoin")}</span>
                    </div>
                 </div>
               </div>
@@ -561,22 +696,22 @@ const Dashboard = () => {
             {tab === "settings" && (
               <div className="flex-1 space-y-12 animate-fade-in max-w-xl">
                  <section>
-                    <h3 className="text-sm font-black uppercase tracking-widest mb-6 border-b border-border pb-2">Profile Information</h3>
+                    <h3 className="text-sm font-black uppercase tracking-widest mb-6 border-b border-border pb-2">{t("dashboard.profileInfo")}</h3>
                     <div className="grid gap-6">
                        <div className="space-y-1.5">
-                          <label className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">Email Address</label>
+                          <label className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">{t("dashboard.emailAddress")}</label>
                           <div className="p-3 border border-border bg-muted/20 text-sm text-muted-foreground select-none">
                              {user.email}
                           </div>
-                          <p className="text-[9px] text-muted-foreground/60 italic mt-1">Email cannot be changed currently.</p>
+                          <p className="text-[9px] text-muted-foreground/60 italic mt-1">{t("dashboard.emailNoChange")}</p>
                        </div>
                        <div className="space-y-1.5">
-                          <label className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">Full Name</label>
+                          <label className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">{t("dashboard.fullName")}</label>
                           <input 
                             className="w-full p-3 bg-background border border-border focus:border-foreground outline-none text-sm transition-colors"
                             value={fullName}
                             onChange={(e) => setFullName(e.target.value)}
-                            placeholder="Enter your name"
+                           placeholder={t("dashboard.fullNamePlaceholder")}
                           />
                        </div>
                        <Button 
@@ -584,23 +719,23 @@ const Dashboard = () => {
                          disabled={isSaving}
                          className="w-fit px-8 rounded-none"
                        >
-                         {isSaving ? "Saving..." : "Save Changes"}
+                         {isSaving ? t("dashboard.saving") : t("dashboard.saveChanges")}
                        </Button>
                     </div>
                  </section>
 
                  <section>
-                    <h3 className="text-sm font-black uppercase tracking-widest mb-6 border-b border-border pb-2">Security</h3>
+                    <h3 className="text-sm font-black uppercase tracking-widest mb-6 border-b border-border pb-2">{t("dashboard.security")}</h3>
                     <div className="grid gap-6">
                        <div className="space-y-1.5">
-                          <label className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">Change Password</label>
-                          <p className="text-[10px] text-muted-foreground mb-4">We will send a password reset link to your email.</p>
+                          <label className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">{t("dashboard.changePassword")}</label>
+                          <p className="text-[10px] text-muted-foreground mb-4">{t("dashboard.sendResetSub")}</p>
                           <Button 
                             variant="outline" 
                             onClick={handlePasswordReset}
                             className="w-fit px-8 rounded-none border-foreground"
                           >
-                            Send Reset Link
+                            {t("dashboard.sendReset")}
                           </Button>
                        </div>
                     </div>
@@ -617,11 +752,14 @@ const Dashboard = () => {
       {selectedReport && (
         <VinResultModal
           isOpen={isReportModalOpen}
-          onClose={() => setIsReportModalOpen(false)}
+          onClose={() => { setIsReportModalOpen(false); setAutoVinReport(null); }}
           vin={selectedReport.vin}
           results={(selectedReport.full_data as any)?.rawResults || []}
           recalls={(selectedReport.full_data as any)?.recalls || []}
           decodedInfo={(selectedReport.full_data as any)?.specs}
+          clearVinPreview={(selectedReport.full_data as any)?.clearvin_preview || null}
+          reportHtml={autoVinReport?.html || (selectedReport.full_data as any)?.html || null}
+          onFetchFullReport={fetchFullReportForDashboard}
         />
       )}
     </div>

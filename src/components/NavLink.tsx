@@ -7,14 +7,43 @@ interface NavLinkProps extends React.ComponentPropsWithoutRef<typeof Link> {
 }
 
 const NavLink = forwardRef<HTMLAnchorElement, NavLinkProps>(
-  ({ className, activeClassName, href, ...props }, ref) => {
+  (
+    {
+      className,
+      activeClassName,
+      href,
+      children,
+      onClick,
+      replace,
+      scroll,
+      prefetch,
+      locale,
+      target,
+      rel,
+      id,
+      "aria-label": ariaLabel,
+      ...rest
+    },
+    ref,
+  ) => {
+    // Only forward explicitly listed props to <Link>
     return (
       <Link
         ref={ref}
         href={href}
         className={cn(className)}
-        {...props}
-      />
+        onClick={onClick}
+        replace={replace}
+        scroll={scroll}
+        prefetch={prefetch}
+        locale={locale}
+        target={target}
+        rel={rel}
+        id={id}
+        aria-label={ariaLabel}
+      >
+        {children}
+      </Link>
     );
   },
 );

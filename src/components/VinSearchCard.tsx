@@ -8,13 +8,15 @@ import VinResultModal from "./VinResultModal";
 import AuthModal from "./AuthModal";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 
 interface VinSearchCardProps {
   className?: string;
   title?: string;
 }
 
-const VinSearchCard = ({ className, title = "Vehicle Lookup" }: VinSearchCardProps) => {
+const VinSearchCard = ({ className, title }: VinSearchCardProps) => {
+  const { t } = useTranslation();
   const {
     vin,
     setVin,
@@ -32,6 +34,7 @@ const VinSearchCard = ({ className, title = "Vehicle Lookup" }: VinSearchCardPro
   } = useVinDecoder();
 
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+  const displayTitle = title || t("vinSearch.title");
 
   return (
     <div className={cn("relative", className)}>
@@ -44,23 +47,23 @@ const VinSearchCard = ({ className, title = "Vehicle Lookup" }: VinSearchCardPro
         <div className="absolute bottom-0 right-0 w-4 h-4 border-b-2 border-r-2 border-foreground" />
 
         <div className="text-xs font-semibold tracking-widest uppercase text-muted-foreground mb-6">
-          {title}
+          {displayTitle}
         </div>
 
         <div className="space-y-4">
           <div>
             <label className="text-xs text-muted-foreground mb-2 block font-medium">
-              VIN Number
+              {t("vinSearch.label")}
             </label>
             <Input
               id="vin-search-input"
               type="text"
-              placeholder="Enter 17-character VIN"
+              placeholder={t("vinSearch.placeholder")}
               value={vin}
               onChange={(e) => setVin(e.target.value)}
               className="h-12 sm:h-14 font-mono text-base sm:text-lg tracking-[0.2em] sm:tracking-[0.3em] uppercase bg-background border-border text-center focus-visible:ring-foreground"
               maxLength={17}
-              aria-label="Enter 17-character Vehicle Identification Number"
+              aria-label={t("vinSearch.placeholder")}
             />
             <div className="flex justify-between mt-2 text-[10px] text-muted-foreground px-1">
               <span>{error && <span className="text-foreground font-medium">{error}</span>}</span>
@@ -73,16 +76,16 @@ const VinSearchCard = ({ className, title = "Vehicle Lookup" }: VinSearchCardPro
             className="w-full h-12 sm:h-14 gap-3 text-xs sm:text-sm font-semibold tracking-wide uppercase group bg-foreground text-background hover:bg-foreground/90 rounded-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] transition-transform active:translate-x-[1px] active:translate-y-[1px] active:shadow-none"
             onClick={handleDecode}
             disabled={isDecoding || vin.length !== 17}
-            aria-label="Run full VIN check"
+            aria-label={t("vinSearch.runCheck")}
           >
             {isDecoding ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" />
-                Scanning Databases
+                {t("vinSearch.scanning")}
               </>
             ) : (
               <>
-                Run Full Check
+                {t("vinSearch.runCheck")}
                 <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
               </>
             )}
@@ -91,8 +94,7 @@ const VinSearchCard = ({ className, title = "Vehicle Lookup" }: VinSearchCardPro
 
         <div className="mt-6 sm:mt-8 pt-4 sm:pt-6 border-t border-border">
           <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">
-            Sources include ClearVin, NHTSA, NMVTIS, insurance databases, and auction records.
-            Find your VIN on the dashboard, door jamb, or vehicle documents.
+            {t("vinSearch.description")}
           </p>
         </div>
       </div>

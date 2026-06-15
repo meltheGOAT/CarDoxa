@@ -18,6 +18,7 @@ import {
   InputOTPGroup,
   InputOTPSlot,
 } from "@/components/ui/input-otp";
+import { useTranslation } from "react-i18next";
 
 interface AuthModalProps {
   open: boolean;
@@ -34,6 +35,7 @@ const AuthModal = ({
   onOpenChange,
   defaultTab = "login",
 }: AuthModalProps) => {
+  const { t } = useTranslation();
   const [view, setView] = useState<ModalView>(defaultTab);
 
   useEffect(() => {
@@ -212,17 +214,17 @@ const AuthModal = ({
               {/* Header */}
               <div>
                 <p className="text-xs font-semibold text-primary uppercase tracking-wider mb-2">
-                  Verify Your Email
+                  {t("auth.verifyEmail")}
                 </p>
                 <h2 className="text-2xl font-bold tracking-tight text-foreground leading-tight">
-                  Enter verification code
+                  {t("auth.enterCode")}
                 </h2>
               </div>
 
               <p className="text-sm text-muted-foreground leading-relaxed max-w-sm">
-                We sent an 8-digit code to{" "}
+                {t("auth.sentCodeTo")}{" "}
                 <span className="text-foreground font-medium">{email}</span>.
-                Enter it below to verify your account.
+                {t("auth.enterBelowToVerify")}
               </p>
 
               {/* OTP Input */}
@@ -279,7 +281,7 @@ const AuthModal = ({
                 disabled={otpLoading || otpCode.length !== 8}
                 className="w-full h-11 sm:h-12 rounded-xl text-sm font-semibold gap-2 border border-primary bg-primary text-primary-foreground hover:bg-primary/90"
               >
-                <span>{otpLoading ? "Verifying..." : "Verify Account"}</span>
+                <span>{otpLoading ? t("auth.verifying") : t("auth.verifyAccount")}</span>
                 {otpLoading ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
                 ) : (
@@ -291,7 +293,7 @@ const AuthModal = ({
               <div className="text-center mt-2">
                 {resendCooldown > 0 ? (
                   <p className="text-sm text-muted-foreground">
-                    Resend code in{" "}
+                    {t("auth.resendCodeIn")}{" "}
                     <span className="font-medium text-foreground">
                       {resendCooldown}s
                     </span>
@@ -302,7 +304,7 @@ const AuthModal = ({
                     disabled={otpLoading}
                     className="text-sm font-medium text-primary hover:text-primary/80 transition-colors"
                   >
-                    Resend Code
+                    {t("auth.resendCode")}
                   </button>
                 )}
               </div>
@@ -329,21 +331,21 @@ const AuthModal = ({
               <CheckCircle2 className="w-8 h-8" />
             </div>
             <p className="text-xs font-semibold text-green-600 uppercase tracking-wider mb-2">
-              Reset Link Sent
+              {t("auth.resetLinkSent")}
             </p>
             <h2 className="text-2xl font-bold tracking-tight text-foreground leading-tight mb-3">
-              Check your inbox
+              {t("auth.checkInbox")}
             </h2>
             <p className="text-sm text-muted-foreground leading-relaxed max-w-sm mb-6">
-              We sent a password reset link to{" "}
+              {t("auth.sentResetLinkTo")}{" "}
               <span className="text-foreground font-medium">{email}</span>.
-              Click the link to set a new password.
+              {t("auth.clickLinkToSet")}
             </p>
             <Button
               onClick={close}
               className="w-full sm:w-auto px-8 h-11 rounded-full font-semibold"
             >
-              Close
+              {t("auth.close")}
             </Button>
           </div>
         </DialogContent>
@@ -367,7 +369,7 @@ const AuthModal = ({
           <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />
           <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
         </svg>
-        {oauthLoading === "google" ? "Connecting..." : "Continue with Google"}
+        {oauthLoading === "google" ? t("auth.connecting") : t("auth.continueWithGoogle")}
       </button>
       <button
         type="button"
@@ -379,7 +381,7 @@ const AuthModal = ({
         <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
           <path d="M17.05 20.28c-.98.95-2.05.88-3.08.4-1.09-.5-2.08-.48-3.24 0-1.44.62-2.2.44-3.06-.4C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.09zM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25z" />
         </svg>
-        {oauthLoading === "apple" ? "Connecting..." : "Continue with Apple"}
+        {oauthLoading === "apple" ? t("auth.connecting") : t("auth.continueWithApple")}
       </button>
     </div>
   );
@@ -388,7 +390,7 @@ const AuthModal = ({
     <div className="flex items-center gap-3 my-4">
       <div className="flex-1 h-px bg-border/80" />
       <span className="text-xs text-muted-foreground uppercase tracking-wide">
-        or
+        {t("auth.or")}
       </span>
       <div className="flex-1 h-px bg-border/80" />
     </div>
@@ -415,13 +417,13 @@ const AuthModal = ({
                   className="flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors mb-2"
                 >
                   <ArrowLeft className="w-4 h-4" />
-                  Back to login
+                  {t("auth.backToLogin")}
                 </button>
                 <h2 className="text-2xl font-bold tracking-tight text-foreground leading-tight">
-                  Reset password
+                  {t("auth.resetPassword")}
                 </h2>
                 <p className="text-sm text-muted-foreground">
-                  Enter your email and we'll send a reset link.
+                  {t("auth.enterEmailReset")}
                 </p>
               </div>
             ) : (
@@ -432,14 +434,14 @@ const AuthModal = ({
                   </div>
                   <h2 className="text-xl font-bold tracking-tight text-foreground leading-tight">
                     {view === "login"
-                      ? "Sign in to CarDoxa"
-                      : "Create an account"}
+                      ? t("auth.signinTitle")
+                      : t("auth.signupTitle")}
                   </h2>
                 </div>
                 <p className="text-sm text-muted-foreground pl-1">
                   {view === "login"
-                    ? "Welcome back! Please enter your details."
-                    : "Join us carefully to unlock full vehicle reports."}
+                    ? t("auth.signinSubtitle")
+                    : t("auth.signupSubtitle")}
                 </p>
 
                 <div className="flex gap-6 border-b border-border pt-3">
@@ -452,7 +454,7 @@ const AuthModal = ({
                         : "border-transparent text-muted-foreground hover:text-foreground"
                     }`}
                   >
-                    Sign In
+                    {t("auth.signIn")}
                   </button>
                   <button
                     type="button"
@@ -463,7 +465,7 @@ const AuthModal = ({
                         : "border-transparent text-muted-foreground hover:text-foreground"
                     }`}
                   >
-                    Sign Up
+                    {t("auth.signUp")}
                   </button>
                 </div>
               </div>
@@ -475,7 +477,7 @@ const AuthModal = ({
             {view === "forgot" ? (
               <form onSubmit={handleForgotPassword} className="space-y-5">
                 <div>
-                  <label className={labelClass}>Email</label>
+                  <label className={labelClass}>{t("auth.email")}</label>
                   <input
                     type="email"
                     value={email}
@@ -493,7 +495,7 @@ const AuthModal = ({
                     className="w-full h-11 rounded-xl text-sm font-semibold gap-2 border border-primary bg-primary text-primary-foreground hover:bg-primary/90"
                   >
                     <span>
-                      {loading ? "Please wait..." : "Send Reset Link"}
+                      {loading ? t("auth.pleaseWait") : t("auth.sendResetLink")}
                     </span>
                     {loading ? (
                       <Loader2 className="w-4 h-4 animate-spin" />
@@ -513,7 +515,7 @@ const AuthModal = ({
                 >
                   {view === "signup" && (
                     <div>
-                      <label className={labelClass}>Full Name</label>
+                      <label className={labelClass}>{t("auth.fullName")}</label>
                       <input
                         value={fullName}
                         onChange={e => setFullName(e.target.value)}
@@ -525,7 +527,7 @@ const AuthModal = ({
                     </div>
                   )}
                   <div>
-                    <label className={labelClass}>Email</label>
+                    <label className={labelClass}>{t("auth.email")}</label>
                     <input
                       type="email"
                       value={email}
@@ -539,7 +541,7 @@ const AuthModal = ({
                   <div>
                     <div className="flex items-center justify-between mb-1.5">
                       <label className="block text-xs font-semibold text-foreground">
-                        Password
+                        {t("auth.password")}
                       </label>
                       {view === "login" && (
                         <button
@@ -547,7 +549,7 @@ const AuthModal = ({
                           onClick={() => setView("forgot")}
                           className="text-xs font-medium text-primary hover:text-primary/80 transition-colors"
                         >
-                          Forgot password?
+                          {t("auth.forgotPassword")}
                         </button>
                       )}
                     </div>
@@ -571,10 +573,10 @@ const AuthModal = ({
                     >
                       <span>
                         {loading
-                          ? "Please wait..."
+                          ? t("auth.pleaseWait")
                           : view === "login"
-                            ? "Sign In"
-                            : "Create Account"}
+                            ? t("auth.signIn")
+                            : t("auth.createAccount")}
                       </span>
                       {loading ? (
                         <Loader2 className="w-4 h-4 animate-spin" />
